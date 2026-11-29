@@ -6,13 +6,15 @@ import {
   Plus,
   Users,
   GraduationCap,
-  Calendar,
   Clock,
   CheckCircle2,
   AlertCircle,
   FolderPlus,
+  Wallet,
+  Edit3,
 } from 'lucide-react';
-import { createBatch } from '@/lib/academy/coreActions';
+import { createBatch, updateBatchDefaultFee } from '@/lib/academy/coreActions';
+import { toPkrString } from '@/lib/formatters/currency';
 
 interface TeacherOption {
   id: string;
@@ -28,6 +30,7 @@ interface BatchRecord {
   teacher_id: string | null;
   teacher_name: string | null;
   student_count: number;
+  default_monthly_fee?: number | null;
   status: 'active' | 'archived';
 }
 
@@ -40,6 +43,8 @@ interface Props {
 export function BatchManager({ academyId, batches: initialBatches, teachers }: Props) {
   const [batches, setBatches] = useState<BatchRecord[]>(initialBatches);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingFeeBatch, setEditingFeeBatch] = useState<BatchRecord | null>(null);
+  const [feeInput, setFeeInput] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
@@ -57,6 +62,11 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
       if (res.success) {
         setFeedback({ type: 'success', message: res.message });
         setShowCreateModal(false);
+        const rawFee = formData.get('defaultMonthlyFee')?.toString().trim();
+        const parsedFee =
+          rawFee !== undefined && rawFee !== '' && !isNaN(Number(rawFee))
+            ? Number(Number(rawFee).toFixed(2))
+            : null;
         formEl.reset();
         // Optimistically add batch
         const newBatch: BatchRecord = {
@@ -68,6 +78,7 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
           teacher_id: formData.get('teacherId')?.toString() || null,
           teacher_name: teachers.find((t) => t.id === formData.get('teacherId')?.toString())?.name || null,
           student_count: 0,
+          default_monthly_fee: res.data?.default_monthly_fee ?? parsedFee,
           status: 'active',
         };
         setBatches((prev) => [newBatch, ...prev]);
@@ -76,6 +87,38 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
       }
     } catch {
       setFeedback({ type: 'error', message: 'An unexpected error occurred.' });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleUpdateFee(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!editingFeeBatch) return;
+    setFeedback(null);
+    setLoading(true);
+
+    try {
+      const formData = new FormData();
+      formData.set('batchId', editingFeeBatch.id);
+      formData.set('defaultMonthlyFee', feeInput.trim());
+
+      const res = await updateBatchDefaultFee(formData);
+      if (res.success) {
+        const nextFee = res.data?.default_monthly_fee ?? null;
+        setBatches((prev) =>
+          prev.map((item) =>
+            item.id === editingFeeBatch.id ? { ...item, default_monthly_fee: nextFee } : item
+          )
+        );
+        setFeedback({ type: 'success', message: res.message });
+        setEditingFeeBatch(null);
+        setFeeInput('');
+      } else {
+        setFeedback({ type: 'error', message: res.message });
+      }
+    } catch {
+      setFeedback({ type: 'error', message: 'Failed to update class default monthly fee.' });
     } finally {
       setLoading(false);
     }
@@ -111,7 +154,7 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
 
         <button
           onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-2xs transition-colors"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors"
         >
           <Plus className="w-4 h-4" />
           Create New Batch
@@ -139,7 +182,7 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
           {batches.map((b) => (
             <div
               key={b.id}
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between"
+              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
@@ -168,10 +211,40 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
                   </div>
                   {b.schedule && (
                     <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-slate-400" />
+                      <Clock className="w-4 h-4 text-slate-500" />
                       <span>{b.schedule}</span>
                     </div>
                   )}
+                  <div className="flex items-center justify-between gap-2 pt-1.5">
+                    <div className="flex items-center gap-2">
+                      <Wallet className="w-4 h-4 text-brand-primary" />
+                      <span>
+                        Default Fee:{' '}
+                        <strong className="text-slate-900">
+                          {b.default_monthly_fee !== null && b.default_monthly_fee !== undefined
+                            ? `${toPkrString(Number(b.default_monthly_fee))} / mo`
+                            : 'Not set'}
+                        </strong>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingFeeBatch(b);
+                        setFeeInput(
+                          b.default_monthly_fee !== null && b.default_monthly_fee !== undefined
+                            ? String(b.default_monthly_fee)
+                            : ''
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 text-2xs font-semibold text-brand-primary hover:bg-brand-primary-soft transition-colors"
+                    >
+                      <Edit3 className="w-3 h-3" />
+                      {b.default_monthly_fee !== null && b.default_monthly_fee !== undefined
+                        ? 'Edit Fee'
+                        : 'Set Fee'}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -181,7 +254,7 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
 
       {/* Create Batch Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 animate-scale-in">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -257,6 +330,20 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Default Monthly Fee (PKR) <span className="text-slate-600 font-normal">(Optional)</span>
+                </label>
+                <input
+                  name="defaultMonthlyFee"
+                  type="number"
+                  min={0}
+                  step="1"
+                  placeholder="e.g. 3500"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder-slate-500 focus:ring-2 focus:ring-brand-primary focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
                   Schedule / Timings
                 </label>
                 <input
@@ -278,9 +365,70 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-2xs transition-colors disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors disabled:opacity-50"
                 >
                   {loading ? 'Creating...' : 'Create Batch'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Class Default Monthly Fee Modal */}
+      {editingFeeBatch && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 animate-scale-in">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Wallet className="w-5 h-5 text-brand-primary" />
+                Set Class Default Monthly Fee
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingFeeBatch(null)}
+                className="text-slate-500 hover:text-slate-700 text-sm font-semibold"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 mb-4">
+              Class: <strong className="text-slate-900">{editingFeeBatch.class_name}</strong> — {editingFeeBatch.name}
+            </p>
+
+            <form onSubmit={handleUpdateFee} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Default Monthly Fee (PKR)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="1"
+                  value={feeInput}
+                  onChange={(e) => setFeeInput(e.target.value)}
+                  placeholder="Leave blank to clear default fee"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder-slate-500 focus:ring-2 focus:ring-brand-primary focus:outline-none"
+                />
+                <p className="text-2xs text-slate-600 mt-1">
+                  Monthly invoices for students in this class use this default plus any individual student fee adjustment.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingFeeBatch(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors disabled:opacity-50"
+                >
+                  {loading ? 'Saving...' : 'Save Class Fee'}
                 </button>
               </div>
             </form>

@@ -60,7 +60,7 @@ export default async function OwnerTeacherPaymentsPage({
           </div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              <DollarSign className="w-7 h-7 text-blue-700" />
+              <DollarSign className="w-7 h-7 text-brand-primary" />
               Teacher Compensation & Payroll
             </h1>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">

@@ -271,7 +271,7 @@ export function TestMarkingRegister({
             <span className="text-[11px] font-semibold uppercase text-slate-500 block mb-1">
               Highest Score
             </span>
-            <div className="text-lg font-bold text-blue-600">{highestMark}</div>
+            <div className="text-lg font-bold text-brand-primary">{highestMark}</div>
           </div>
         </div>
       </div>
@@ -297,7 +297,7 @@ export function TestMarkingRegister({
       {/* Roster Marking Sheet Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         {initialRoster.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
+          <div className="p-12 text-center text-slate-500 text-sm">
             No active students enrolled in this batch.
           </div>
         ) : (
@@ -362,7 +362,7 @@ export function TestMarkingRegister({
                                 grade.startsWith('A')
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : grade === 'B'
-                                  ? 'bg-blue-100 text-blue-800'
+                                  ? 'bg-brand-primary-soft text-brand-primary'
                                   : grade === 'C'
                                   ? 'bg-amber-100 text-amber-800'
                                   : 'bg-rose-100 text-rose-800'
@@ -372,7 +372,7 @@ export function TestMarkingRegister({
                             </span>
                           </div>
                         ) : (
-                          <span className="text-slate-400 text-xs">Ungraded</span>
+                          <span className="text-slate-500 text-xs">Ungraded</span>
                         )}
                       </td>
                       <td className="px-6 py-4">
@@ -381,7 +381,7 @@ export function TestMarkingRegister({
                           value={entry.feedback}
                           onChange={(e) => handleFeedbackChange(student.studentId, e.target.value)}
                           placeholder="e.g. Good derivation, work on numerical accuracy"
-                          className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder-slate-400"
+                          className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-brand-primary placeholder-slate-500"
                         />
                       </td>
                     </tr>

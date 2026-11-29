@@ -18,7 +18,7 @@ export default async function StudentFeesPage() {
 
   const { data: student } = await supabase
     .from('students')
-    .select('id, full_name, roll_no, academy_id')
+    .select('id, name, class_name, academy_id')
     .eq('linked_user_id', user.userId)
     .maybeSingle();
 
@@ -84,8 +84,8 @@ export default async function StudentFeesPage() {
           invoices={res.invoices || []}
           payments={res.payments || []}
           studentId={student.id}
-          studentName={student.full_name}
-          rollNo={student.roll_no}
+          studentName={student.name}
+          rollNo={student.class_name || '—'}
           academyName={user.academyName}
           academyLogoUrl={user.academyLogoUrl}
         />

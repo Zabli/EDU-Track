@@ -28,9 +28,19 @@ export async function createBatch(formData: FormData): Promise<CoreActionResult>
   const subject = formData.get('subject')?.toString().trim();
   const schedule = formData.get('schedule')?.toString().trim();
   const teacherId = formData.get('teacherId')?.toString().trim() || null;
+  const defaultFeeRaw = formData.get('defaultMonthlyFee')?.toString().trim();
 
   if (!name || !className || !subject) {
     return { success: false, message: 'Batch name, grade level, and subject are required.' };
+  }
+
+  let defaultMonthlyFee: number | null = null;
+  if (defaultFeeRaw !== undefined && defaultFeeRaw !== '') {
+    const parsedFee = Number(defaultFeeRaw);
+    if (!Number.isFinite(parsedFee) || parsedFee < 0) {
+      return { success: false, message: 'Default monthly fee must be a valid non-negative amount.' };
+    }
+    defaultMonthlyFee = Number(parsedFee.toFixed(2));
   }
 
   const supabase = createClient();
@@ -59,9 +69,10 @@ export async function createBatch(formData: FormData): Promise<CoreActionResult>
       schedule: schedule || null,
       teacher_id: teacherId,
       teacher_name: teacherName,
+      default_monthly_fee: defaultMonthlyFee,
       status: 'active',
     })
-    .select('id')
+    .select('id, default_monthly_fee')
     .single();
 
   if (error || !batch) {
@@ -380,5 +391,155 @@ export async function updateAcademyBranding(formData: FormData): Promise<CoreAct
   return {
     success: true,
     message: 'Academy branding updated successfully! Color tokens and details saved.',
+  };
+}
+
+/**
+ * Set or update the default monthly fee for a class/batch.
+ */
+export async function updateBatchDefaultFee(formData: FormData): Promise<CoreActionResult> {
+  const user = await getAuthenticatedUser();
+  if (!user || user.role !== 'owner' || !user.academyId || user.accountStatus !== 'active') {
+    return { success: false, message: 'Unauthorized: Only the active academy owner can set class fees.' };
+  }
+
+  const batchId = formData.get('batchId')?.toString().trim();
+  const rawFee = formData.get('defaultMonthlyFee')?.toString().trim();
+
+  if (!batchId) {
+    return { success: false, message: 'Class/batch ID is required.' };
+  }
+
+  let defaultMonthlyFee: number | null = null;
+  if (rawFee !== undefined && rawFee !== '') {
+    const parsed = Number(rawFee);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      return { success: false, message: 'Default monthly fee must be zero or a positive number.' };
+    }
+    defaultMonthlyFee = Number(parsed.toFixed(2));
+  }
+
+  const supabase = createClient();
+  const { data: batch, error: fetchErr } = await supabase
+    .from('batches')
+    .select('id, academy_id, name')
+    .eq('id', batchId)
+    .single();
+
+  if (fetchErr || !batch) {
+    return { success: false, message: 'Class record not found.' };
+  }
+
+  if (batch.academy_id !== user.academyId) {
+    return { success: false, message: 'Cross-academy access denied.' };
+  }
+
+  assertAcademyAccess(user, batch.academy_id);
+
+  const { data: updated, error: updateErr } = await supabase
+    .from('batches')
+    .update({
+      default_monthly_fee: defaultMonthlyFee,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', batchId)
+    .eq('academy_id', user.academyId)
+    .select('id, default_monthly_fee')
+    .single();
+
+  if (updateErr || !updated) {
+    return { success: false, message: updateErr?.message || 'Failed to update class default fee.' };
+  }
+
+  revalidatePath('/owner/classes');
+  revalidatePath('/owner/students');
+  revalidatePath('/owner/fees');
+
+  return {
+    success: true,
+    message:
+      defaultMonthlyFee === null
+        ? `Cleared default monthly fee for "${batch.name}".`
+        : `Default monthly fee for "${batch.name}" updated to ₨ ${defaultMonthlyFee.toLocaleString()}.`,
+    data: updated,
+  };
+}
+
+/**
+ * Set, update, or clear a student's positive or negative monthly fee adjustment.
+ */
+export async function updateStudentFeeAdjustment(formData: FormData): Promise<CoreActionResult> {
+  const user = await getAuthenticatedUser();
+  if (!user || user.role !== 'owner' || !user.academyId || user.accountStatus !== 'active') {
+    return {
+      success: false,
+      message: 'Unauthorized: Only the active academy owner can adjust student monthly fees.',
+    };
+  }
+
+  const studentId = formData.get('studentId')?.toString().trim();
+  const rawAdjustment = formData.get('feeAdjustment')?.toString().trim();
+  const rawReason = formData.get('feeAdjustmentReason')?.toString().trim() || null;
+
+  if (!studentId) {
+    return { success: false, message: 'Student ID is required.' };
+  }
+
+  let feeAdjustment: number | null = null;
+  if (rawAdjustment !== undefined && rawAdjustment !== '') {
+    const parsed = Number(rawAdjustment);
+    if (!Number.isFinite(parsed)) {
+      return { success: false, message: 'Fee adjustment must be a valid number.' };
+    }
+    if (parsed !== 0) {
+      feeAdjustment = Number(parsed.toFixed(2));
+    }
+  }
+
+  const feeAdjustmentReason = feeAdjustment === null ? null : rawReason;
+
+  const supabase = createClient();
+  const { data: student, error: fetchErr } = await supabase
+    .from('students')
+    .select('id, academy_id, name')
+    .eq('id', studentId)
+    .single();
+
+  if (fetchErr || !student) {
+    return { success: false, message: 'Student record not found.' };
+  }
+
+  if (student.academy_id !== user.academyId) {
+    return { success: false, message: 'Cross-academy access denied.' };
+  }
+
+  assertAcademyAccess(user, student.academy_id);
+
+  const { data: updated, error: updateErr } = await supabase
+    .from('students')
+    .update({
+      fee_adjustment: feeAdjustment,
+      fee_adjustment_reason: feeAdjustmentReason,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', studentId)
+    .eq('academy_id', user.academyId)
+    .select('*')
+    .single();
+
+  if (updateErr || !updated) {
+    return { success: false, message: updateErr?.message || 'Failed to update student fee adjustment.' };
+  }
+
+  revalidatePath('/owner/students');
+  revalidatePath('/owner/fees');
+
+  return {
+    success: true,
+    message:
+      feeAdjustment === null
+        ? `Cleared fee adjustment for "${student.name}".`
+        : `Updated monthly fee adjustment for "${student.name}".`,
+    data: updated,
   };
 }

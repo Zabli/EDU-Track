@@ -407,7 +407,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
       {/* Feedback banner */}
       {feedback && (
         <div
-          className={`p-4 rounded-xl border text-sm flex items-start gap-3 shadow-2xs ${
+          className={`p-4 rounded-xl border text-sm flex items-start gap-3 shadow-sm ${
             feedback.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -429,7 +429,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
       )}
 
       {/* Top Header & Actions */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex-1">
           <h2 className="text-base font-bold text-slate-900">Platform Academy Control Center</h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -440,7 +440,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 shadow-xs transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition-colors"
           >
             <Plus className="w-4 h-4" />
             Add &amp; Approve Academy
@@ -455,7 +455,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
             onClick={() => setActiveTab('active')}
             className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors ${
               activeTab === 'active'
-                ? 'bg-blue-700 text-white shadow-xs'
+                ? 'bg-blue-700 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -474,7 +474,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
             onClick={() => setActiveTab('pending')}
             className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors ${
               activeTab === 'pending'
-                ? 'bg-blue-700 text-white shadow-xs'
+                ? 'bg-blue-700 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -493,7 +493,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
             onClick={() => setActiveTab('suspended')}
             className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors ${
               activeTab === 'suspended'
-                ? 'bg-blue-700 text-white shadow-xs'
+                ? 'bg-blue-700 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -512,7 +512,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
             onClick={() => setActiveTab('history')}
             className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors ${
               activeTab === 'history'
-                ? 'bg-blue-700 text-white shadow-xs'
+                ? 'bg-blue-700 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -529,7 +529,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search academy or code..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
         )}
@@ -537,7 +537,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* Tab: Active Academies */}
       {activeTab === 'active' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">
               Active Operating Academies ({activeAcademies.length})
@@ -568,7 +568,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={acad.logo_url}
-                          alt={acad.name}
+                          alt={`${acad.name} logo`}
                           className="w-8 h-8 rounded-lg object-contain bg-slate-50 border border-slate-200 p-0.5 shrink-0"
                         />
                       ) : (
@@ -670,7 +670,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* Tab: Pending Approvals */}
       {activeTab === 'pending' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">
               Pending Academy Applications ({pendingRequests.length})
@@ -739,7 +739,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                       <button
                         onClick={() => handleApprove(req.id)}
                         disabled={loadingId === req.id}
-                        className="px-4 py-1.5 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-2xs transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                        className="px-4 py-1.5 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition-colors disabled:opacity-50 flex items-center gap-1.5"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         {loadingId === req.id ? 'Approving...' : 'Approve & Activate'}
@@ -755,7 +755,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* Tab: Suspended Academies */}
       {activeTab === 'suspended' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">
               Suspended Academies ({suspendedAcademies.length})
@@ -784,7 +784,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={acad.logo_url}
-                          alt={acad.name}
+                          alt={`${acad.name} logo`}
                           className="w-8 h-8 rounded-lg object-contain bg-slate-50 border border-slate-200 p-0.5 shrink-0"
                         />
                       ) : (
@@ -819,7 +819,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     <button
                       onClick={() => handleToggleSuspension(acad.id, 'suspended')}
                       disabled={loadingId === acad.id}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-2xs transition-colors disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-colors disabled:opacity-50"
                     >
                       Reactivate Academy
                     </button>
@@ -840,7 +840,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* Tab: Processed History */}
       {activeTab === 'history' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-5 border-b border-slate-100">
             <h3 className="text-sm font-bold text-slate-900">
               Processed Applications History ({processedRequests.length})
@@ -891,7 +891,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* MODAL 1: Add New Academy & Owner (Direct Creation + Instant Approval) */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-slate-200 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
               <div className="flex items-center gap-2">
@@ -917,7 +917,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     type="text"
                     required
                     placeholder="[Academy Name]"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   />
                 </div>
 
@@ -930,7 +930,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     type="text"
                     maxLength={12}
                     placeholder="e.g. BA, BS (auto-generated if blank)"
-                    className="w-full px-3 py-2 uppercase font-mono border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 uppercase font-mono border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   />
                 </div>
               </div>
@@ -945,7 +945,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     type="text"
                     required
                     placeholder="[Name]"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   />
                 </div>
 
@@ -958,7 +958,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     type="email"
                     required
                     placeholder="principal@example.com"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   />
                 </div>
               </div>
@@ -997,7 +997,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     name="phone"
                     type="tel"
                     placeholder="0300-1234567"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   />
                 </div>
               </div>
@@ -1011,7 +1011,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     name="city"
                     type="text"
                     placeholder="[City]"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   />
                 </div>
 
@@ -1023,7 +1023,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     name="address"
                     type="text"
                     placeholder="Campus location"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   />
                 </div>
               </div>
@@ -1034,7 +1034,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                   currentLogoUrl={createLogoUrl}
                   onLogoChange={(url) => setCreateLogoUrl(url)}
                   label="Academy Custom Logo"
-                  description="Upload a custom logo image (PNG, JPG, SVG, WebP) or enter an image link."
+                  description="Upload a custom logo image (PNG, JPG, WebP) or enter an image link."
                 />
               </div>
 
@@ -1063,7 +1063,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-5 py-2 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-xl shadow-xs transition-colors disabled:opacity-50 flex items-center gap-2"
+                  className="px-5 py-2 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-xl shadow-sm transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
                   {actionLoading ? 'Creating...' : 'Create & Activate Academy'}
                 </button>
@@ -1075,7 +1075,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* MODAL 2: Credentials & Temporary Password Dialog (Shown after approval or creation) */}
       {createdCredentials && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 text-center">
             <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <CheckCircle2 className="w-7 h-7" />
@@ -1108,7 +1108,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     setCopiedPassword(true);
                     setTimeout(() => setCopiedPassword(false), 2500);
                   }}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition-colors"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-colors"
                 >
                   {copiedPassword ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedPassword ? 'Copied!' : 'Copy'}
@@ -1170,7 +1170,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* MODAL 3: Edit Academy Information & Branding */}
       {editingAcademy && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-slate-200 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
               <div className="flex items-center gap-2">
@@ -1198,7 +1198,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     type="text"
                     required
                     defaultValue={editingAcademy.name}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   />
                 </div>
 
@@ -1212,7 +1212,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     required
                     maxLength={12}
                     defaultValue={editingAcademy.academy_code}
-                    className="w-full px-3 py-2 uppercase font-mono font-bold border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 uppercase font-mono font-bold border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   />
                 </div>
               </div>
@@ -1226,7 +1226,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     name="phone"
                     type="tel"
                     defaultValue={editingAcademy.phone || ''}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   />
                 </div>
 
@@ -1237,7 +1237,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                   <select
                     name="status"
                     defaultValue={editingAcademy.status}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden bg-white"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none bg-white"
                   >
                     <option value="active">Active (Full Access)</option>
                     <option value="suspended">Suspended (Blocked Access)</option>
@@ -1253,7 +1253,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                   name="address"
                   type="text"
                   defaultValue={editingAcademy.address || ''}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                 />
               </div>
 
@@ -1263,7 +1263,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                   currentLogoUrl={editLogoUrl}
                   onLogoChange={(url) => setEditLogoUrl(url)}
                   label="Academy Custom Logo"
-                  description="Update or replace academy logo (PNG, JPG, SVG, WebP) or enter image link."
+                  description="Update or replace academy logo (PNG, JPG, WebP) or enter image link."
                 />
               </div>
 
@@ -1318,7 +1318,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     type="text"
                     defaultValue={editingAcademy.welcome_text || ''}
                     placeholder="e.g. Welcome to your student portal!"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   />
                 </div>
               </div>
@@ -1334,7 +1334,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-5 py-2 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-xl shadow-xs transition-colors disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-xl shadow-sm transition-colors disabled:opacity-50"
                 >
                   {actionLoading ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -1346,7 +1346,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* MODAL 4: Reset Password Directly */}
       {resetPasswordAcademy && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
               <div className="flex items-center gap-2">
@@ -1415,7 +1415,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-5 py-2 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-xl shadow-xs transition-colors disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-xl shadow-sm transition-colors disabled:opacity-50"
                 >
                   {actionLoading ? 'Updating...' : 'Set New Password'}
                 </button>
@@ -1427,7 +1427,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* MODAL 5: Delete Academy Confirmation (Permanently Remove) */}
       {deletingAcademy && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-rose-200 text-center">
             <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-7 h-7" />
@@ -1461,7 +1461,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                 type="button"
                 onClick={handleDeleteAcademyConfirm}
                 disabled={actionLoading}
-                className="px-5 py-2 text-xs font-bold rounded-xl text-white bg-rose-600 hover:bg-rose-700 shadow-xs transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                className="px-5 py-2 text-xs font-bold rounded-xl text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition-colors disabled:opacity-50 flex items-center gap-1.5"
               >
                 <Trash2 className="w-4 h-4" />
                 {actionLoading ? 'Deleting...' : 'Yes, Delete Completely'}

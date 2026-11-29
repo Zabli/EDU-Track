@@ -109,7 +109,7 @@ export function TeacherWorkloadManager({
       {/* Control Bar */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Calendar className="w-5 h-5 text-blue-700 shrink-0" />
+          <Calendar className="w-5 h-5 text-brand-primary shrink-0" />
           <div>
             <label className="block text-xs font-semibold text-slate-500 uppercase">
               Attendance Date
@@ -122,7 +122,7 @@ export function TeacherWorkloadManager({
                 // Trigger page refresh or URL change
                 window.location.href = `/owner/teachers/attendance?date=${e.target.value}`;
               }}
-              className="text-sm font-semibold text-slate-900 border border-slate-300 rounded-lg px-2.5 py-1 focus:ring-2 focus:ring-blue-600 focus:outline-none"
+              className="text-sm font-semibold text-slate-900 border border-slate-300 rounded-lg px-2.5 py-1 focus:ring-2 focus:ring-brand-primary focus:outline-none"
             />
           </div>
         </div>
@@ -142,14 +142,14 @@ export function TeacherWorkloadManager({
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-blue-700" />
+            <BookOpen className="w-4 h-4 text-brand-primary" />
             Faculty Attendance & Scheduled Lectures Register ({records.length} Teachers)
           </h2>
           <span className="text-xs text-slate-500">Date: {selectedDate}</span>
         </div>
 
         {records.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
+          <div className="p-12 text-center text-slate-500 text-sm">
             No active faculty members found in this academy. Invite teachers from the onboarding portal.
           </div>
         ) : (
@@ -210,7 +210,7 @@ export function TeacherWorkloadManager({
                           Math.max(0, parseInt(e.target.value) || 0)
                         )
                       }
-                      className="w-20 px-2 py-1 text-xs border border-slate-300 rounded-lg text-center font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-20 px-2 py-1 text-xs border border-slate-300 rounded-lg text-center font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                     />
                   </div>
 
@@ -229,7 +229,7 @@ export function TeacherWorkloadManager({
                           Math.max(0, parseInt(e.target.value) || 0)
                         )
                       }
-                      className="w-20 px-2 py-1 text-xs border border-slate-300 rounded-lg text-center font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-20 px-2 py-1 text-xs border border-slate-300 rounded-lg text-center font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                     />
                   </div>
                 </div>
@@ -241,14 +241,14 @@ export function TeacherWorkloadManager({
                     placeholder="Workload / lecture notes..."
                     value={r.notes || ''}
                     onChange={(e) => handleRecordChange(r.teacherId, 'notes', e.target.value)}
-                    className="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                   />
 
                   <button
                     type="button"
                     onClick={() => handleSaveTeacher(r)}
                     disabled={savingId === r.teacherId}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 transition disabled:opacity-50 shrink-0"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-hover transition disabled:opacity-50 shrink-0"
                   >
                     <Save className="w-3.5 h-3.5" />
                     {savingId === r.teacherId ? 'Saving...' : 'Save'}

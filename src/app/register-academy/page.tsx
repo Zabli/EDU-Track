@@ -120,7 +120,7 @@ export default function RegisterAcademyPage() {
                     Academy / Coaching Institute Name *
                   </label>
                   <div className="relative rounded-xl">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                       <Building2 className="h-4 w-4" />
                     </div>
                     <input
@@ -131,7 +131,7 @@ export default function RegisterAcademyPage() {
                       value={academyName}
                       onChange={(e) => setAcademyName(e.target.value)}
                       placeholder="e.g. Apex Science Academy"
-                      className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
+                      className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
                     />
                   </div>
                 </div>
@@ -143,7 +143,7 @@ export default function RegisterAcademyPage() {
                       Principal / Owner Name *
                     </label>
                     <div className="relative rounded-xl">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                         <User className="h-4 w-4" />
                       </div>
                       <input
@@ -152,7 +152,7 @@ export default function RegisterAcademyPage() {
                         type="text"
                         required
                         placeholder="e.g. Prof. Tariq Mahmood"
-                        className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
+                        className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
                       />
                     </div>
                   </div>
@@ -162,7 +162,7 @@ export default function RegisterAcademyPage() {
                       Contact / WhatsApp Phone *
                     </label>
                     <div className="relative rounded-xl">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                         <Phone className="h-4 w-4" />
                       </div>
                       <input
@@ -171,7 +171,7 @@ export default function RegisterAcademyPage() {
                         type="tel"
                         required
                         placeholder="0300-1234567"
-                        className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
+                        className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
                       />
                     </div>
                   </div>
@@ -183,7 +183,7 @@ export default function RegisterAcademyPage() {
                     Official Email Address *
                   </label>
                   <div className="relative rounded-xl">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                       <Mail className="h-4 w-4" />
                     </div>
                     <input
@@ -192,10 +192,10 @@ export default function RegisterAcademyPage() {
                       type="email"
                       required
                       placeholder="principal@academy.edu.pk"
-                      className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
+                      className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
                     />
                   </div>
-                  <p className="mt-1 text-xs text-stripe-ink-mute">
+                  <p className="mt-1 text-xs text-slate-600">
                     Official administrative email used for sign in and platform governance.
                   </p>
                 </div>
@@ -207,7 +207,7 @@ export default function RegisterAcademyPage() {
                       City
                     </label>
                     <div className="relative rounded-xl">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                         <MapPin className="h-4 w-4" />
                       </div>
                       <input
@@ -215,7 +215,7 @@ export default function RegisterAcademyPage() {
                         name="city"
                         type="text"
                         placeholder="e.g. Lahore, Karachi"
-                        className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
+                        className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
                       />
                     </div>
                   </div>
@@ -229,7 +229,7 @@ export default function RegisterAcademyPage() {
                       name="address"
                       type="text"
                       placeholder="Campus location or area"
-                      className="block w-full px-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
+                      className="block w-full px-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
                     />
                   </div>
                 </div>
@@ -308,7 +308,7 @@ export default function RegisterAcademyPage() {
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={logoUrl}
-                              alt="Logo"
+                              alt={academyName ? `${academyName} logo` : 'Academy logo preview'}
                               className="w-full h-full object-contain p-0.5 bg-white/90 rounded-md"
                             />
                           ) : (

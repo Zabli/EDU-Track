@@ -156,7 +156,7 @@ export function StudentFeePortal({
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Total Invoiced</span>
-            <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-brand-primary-soft text-brand-primary flex items-center justify-center">
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
@@ -204,11 +204,11 @@ export function StudentFeePortal({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={academyLogoUrl}
-                alt={academyName || 'Academy Logo'}
+                alt={academyName ? `${academyName} logo` : 'Academy logo'}
                 className="w-10 h-10 rounded-xl object-contain bg-slate-50 border border-slate-200 p-0.5"
               />
             ) : (
-              <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white">
+              <div className="w-10 h-10 rounded-xl bg-brand-primary flex items-center justify-center text-white">
                 <CreditCard className="w-5 h-5" />
               </div>
             )}
@@ -224,7 +224,7 @@ export function StudentFeePortal({
         </div>
 
         {invoices.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
+          <div className="p-12 text-center text-slate-500 text-sm">
             No fee invoices generated on record.
           </div>
         ) : (
@@ -269,7 +269,7 @@ export function StudentFeePortal({
                             : inv.status === 'overdue'
                             ? 'bg-rose-100 text-rose-800'
                             : inv.status === 'partial'
-                            ? 'bg-blue-100 text-blue-800'
+                            ? 'bg-brand-primary-soft text-brand-primary'
                             : 'bg-slate-100 text-slate-800'
                         }`}
                       >

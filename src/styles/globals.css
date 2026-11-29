@@ -17,16 +17,19 @@ body {
   min-height: 100vh;
 }
 
+@layer base {
+  input::placeholder,
+  textarea::placeholder {
+    color: #64748b;
+    opacity: 1;
+  }
+}
+
 .tabular-nums {
   font-feature-settings: "tnum", "ss01";
 }
 
 @layer utilities {
-  .outline-hidden {
-    outline: 2px solid transparent;
-    outline-offset: 2px;
-  }
-
   .bg-brand-primary-soft {
     background-color: color-mix(in srgb, var(--brand-primary) 12%, white);
   }

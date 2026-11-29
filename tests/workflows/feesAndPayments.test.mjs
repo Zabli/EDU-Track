@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { resolveStudentClassDefaultFee, calculateStudentMonthlyFee } from '../../src/lib/fees/pricing.ts';
 
 /**
  * Pure functions modeling Fees, Invoicing & Payment Proof Invariants
@@ -347,5 +348,34 @@ test('Fees, Invoicing & Payment Proof Verification Workflows', async (t) => {
     assert.equal(res.payment.verification_status, 'failed');
     assert.equal(res.invoice.status, 'unpaid');
     assert.equal(res.invoice.amount_paid, 0);
+  });
+
+  await t.test('Class default fee + student adjustment calculation and form fallback', () => {
+    const batches = [
+      { id: 'batch-10', class_name: 'Class 10', default_monthly_fee: 4500 },
+      { id: 'batch-9', class_name: 'Class 9', default_monthly_fee: null },
+    ];
+    const links = [{ student_id: 'stu-1', batch_id: 'batch-10' }];
+
+    // Class default + negative sibling discount
+    const stu1 = { id: 'stu-1', class_name: 'Class 10', fee_adjustment: -500 };
+    const default1 = resolveStudentClassDefaultFee(stu1, batches, links);
+    assert.equal(default1, 4500);
+    assert.equal(calculateStudentMonthlyFee(default1, stu1.fee_adjustment, 3000), 4000);
+
+    // Class matched by class_name + positive extra lab surcharge
+    const stu2 = { id: 'stu-2', class_name: 'class 10', fee_adjustment: 750 };
+    const default2 = resolveStudentClassDefaultFee(stu2, batches, []);
+    assert.equal(default2, 4500);
+    assert.equal(calculateStudentMonthlyFee(default2, stu2.fee_adjustment, 3000), 5250);
+
+    // Class without default fee falls back to typed form amount
+    const stu3 = { id: 'stu-3', class_name: 'Class 9', fee_adjustment: null };
+    const default3 = resolveStudentClassDefaultFee(stu3, batches, []);
+    assert.equal(default3, null);
+    assert.equal(calculateStudentMonthlyFee(default3, stu3.fee_adjustment, 3200), 3200);
+
+    // Large negative adjustment clamps safely to 0
+    assert.equal(calculateStudentMonthlyFee(1000, -1500, 3000), 0);
   });
 });

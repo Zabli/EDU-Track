@@ -55,7 +55,7 @@ export default async function TeacherWorkloadPage({
             </Link>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-            <Clock className="w-7 h-7 text-blue-700" />
+            <Clock className="w-7 h-7 text-brand-primary" />
             My Teaching Workload & Attendance
           </h1>
           <p className="text-sm text-slate-600">

@@ -1,7 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { generateMonthlyInvoices, verifyPaymentProof } from '@/lib/fees/actions';
+import { useRouter } from 'next/navigation';
+import {
+  generateMonthlyInvoices,
+  verifyPaymentProof,
+  recordManualPayment,
+  PaymentMethod,
+} from '@/lib/fees/actions';
 import { toPkrString } from '@/lib/formatters/currency';
 import {
   CreditCard,
@@ -18,6 +24,7 @@ import {
   FileText,
   ShieldCheck,
   CheckCheck,
+  Banknote,
 } from 'lucide-react';
 
 interface PendingPayment {
@@ -68,17 +75,29 @@ interface AcademyFeeSummary {
   pendingCount: number;
 }
 
+interface BatchFeeOption {
+  id: string;
+  name: string;
+  class_name: string;
+  default_monthly_fee?: number | null;
+}
+
 export function FeeManager({
   academyId,
   summary,
   invoices: initialInvoices,
   pendingPayments: initialPending,
+  batches = [],
+  canRecordManualPayment = false,
 }: {
   academyId: string;
   summary: AcademyFeeSummary;
   invoices: InvoiceRow[];
   pendingPayments: PendingPayment[];
+  batches?: BatchFeeOption[];
+  canRecordManualPayment?: boolean;
 }) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'pending' | 'invoices'>('pending');
   const [pendingList, setPendingList] = useState<PendingPayment[]>(initialPending);
   const [invoices, setInvoices] = useState<InvoiceRow[]>(initialInvoices);
@@ -95,12 +114,21 @@ export function FeeManager({
   const [principalNotes, setPrincipalNotes] = useState('');
   const [verifying, setVerifying] = useState(false);
 
+  // Manual Payment Recording modal state
+  const [manualPayInvoice, setManualPayInvoice] = useState<InvoiceRow | null>(null);
+  const [manualAmount, setManualAmount] = useState<string>('');
+  const [manualMethod, setManualMethod] = useState<PaymentMethod>('cash');
+  const [manualDate, setManualDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [manualNotes, setManualNotes] = useState<string>('');
+  const [recordingPayment, setRecordingPayment] = useState(false);
+
   // Generate Invoices modal state
   const [showGenModal, setShowGenModal] = useState(false);
   const [genMonth, setGenMonth] = useState(new Date().toISOString().slice(0, 7)); // YYYY-MM
   const [genDueDate, setGenDueDate] = useState(
     new Date(new Date().getFullYear(), new Date().getMonth(), 10).toISOString().split('T')[0]
   );
+  const [genBatchId, setGenBatchId] = useState('');
   const [genDefaultAmount, setGenDefaultAmount] = useState('3000');
   const [generating, setGenerating] = useState(false);
 
@@ -123,6 +151,7 @@ export function FeeManager({
         setPendingList((prev) => prev.filter((p) => p.id !== verifyModal.paymentId));
         setVerifyModal(null);
         setPrincipalNotes('');
+        router.refresh();
       } else {
         setMessage({ type: 'error', text: res.message });
       }
@@ -130,6 +159,76 @@ export function FeeManager({
       setMessage({ type: 'error', text: err.message || 'Error updating payment status.' });
     } finally {
       setVerifying(false);
+    }
+  }
+
+  function openManualPaymentModal(inv: InvoiceRow) {
+    const remaining = Number(Math.max(0, Number(inv.amount_due) - Number(inv.amount_paid || 0)).toFixed(2));
+    setManualPayInvoice(inv);
+    setManualAmount(remaining > 0 ? String(remaining) : '');
+    setManualMethod('cash');
+    setManualDate(new Date().toISOString().slice(0, 10));
+    setManualNotes('');
+    setMessage(null);
+  }
+
+  async function handleRecordManualPayment(e: React.FormEvent) {
+    e.preventDefault();
+    if (!manualPayInvoice) return;
+
+    const remaining = Number(
+      Math.max(0, Number(manualPayInvoice.amount_due) - Number(manualPayInvoice.amount_paid || 0)).toFixed(2)
+    );
+    const amountNum = Number(manualAmount);
+
+    if (!Number.isFinite(amountNum) || amountNum <= 0) {
+      setMessage({ type: 'error', text: 'Payment amount must be greater than zero.' });
+      return;
+    }
+    if (Math.round(amountNum * 100) > Math.round(remaining * 100)) {
+      setMessage({
+        type: 'error',
+        text: `Payment amount cannot exceed what is still owed (${toPkrString(remaining)}).`,
+      });
+      return;
+    }
+
+    setRecordingPayment(true);
+    setMessage(null);
+
+    const formData = new FormData();
+    formData.append('invoiceId', manualPayInvoice.id);
+    formData.append('amount', String(amountNum));
+    formData.append('method', manualMethod);
+    formData.append('paymentDate', manualDate);
+    if (manualNotes.trim()) {
+      formData.append('notes', manualNotes.trim());
+    }
+
+    try {
+      const res = await recordManualPayment(formData);
+      if (res.success && res.data) {
+        setInvoices((prev) =>
+          prev.map((inv) =>
+            inv.id === manualPayInvoice.id
+              ? {
+                  ...inv,
+                  amount_paid: res.data.amountPaid,
+                  status: res.data.status,
+                }
+              : inv
+          )
+        );
+        setMessage({ type: 'success', text: res.message });
+        setManualPayInvoice(null);
+        router.refresh();
+      } else {
+        setMessage({ type: 'error', text: res.message });
+      }
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.message || 'Failed to record manual payment.' });
+    } finally {
+      setRecordingPayment(false);
     }
   }
 
@@ -142,6 +241,9 @@ export function FeeManager({
     formData.append('academyId', academyId);
     formData.append('billingMonth', genMonth);
     formData.append('dueDate', genDueDate);
+    if (genBatchId) {
+      formData.append('batchId', genBatchId);
+    }
     formData.append('defaultAmount', genDefaultAmount);
 
     try {
@@ -149,6 +251,7 @@ export function FeeManager({
       if (res.success) {
         setMessage({ type: 'success', text: res.message });
         setShowGenModal(false);
+        router.refresh();
       } else {
         setMessage({ type: 'error', text: res.message });
       }
@@ -187,7 +290,7 @@ export function FeeManager({
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase">Total Billed</span>
-            <DollarSign className="w-4 h-4 text-blue-600" />
+            <DollarSign className="w-4 h-4 text-brand-primary" />
           </div>
           <div className="text-2xl font-bold text-slate-900">
             {toPkrString(summary.totalBilled)}
@@ -424,17 +527,27 @@ export function FeeManager({
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
                   <tr>
-                    <th className="px-6 py-3">Roll No</th>
+                    <th className="px-6 py-3">Class / Batch</th>
                     <th className="px-6 py-3">Student Name</th>
                     <th className="px-6 py-3">Month</th>
                     <th className="px-6 py-3">Due Date</th>
                     <th className="px-6 py-3">Amount Due</th>
                     <th className="px-6 py-3">Paid</th>
                     <th className="px-6 py-3">Status</th>
+                    {canRecordManualPayment && <th className="px-6 py-3 text-right">Action</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredInvoices.map((inv) => (
+                  {filteredInvoices.map((inv) => {
+                    const remaining = Number(
+                      Math.max(0, Number(inv.amount_due) - Number(inv.amount_paid || 0)).toFixed(2)
+                    );
+                    const canRecord =
+                      canRecordManualPayment &&
+                      remaining > 0 &&
+                      (inv.status === 'unpaid' || inv.status === 'partial' || inv.status === 'overdue');
+
+                    return (
                     <tr key={inv.id} className="hover:bg-slate-50/50 transition">
                       <td className="px-6 py-3.5 font-mono text-slate-700">
                         {inv.students?.roll_no || '—'}
@@ -444,7 +557,7 @@ export function FeeManager({
                           {inv.students?.full_name || 'Student'}
                         </div>
                         {inv.students?.guardian_phone && (
-                          <div className="text-xs text-slate-400">
+                          <div className="text-xs text-slate-500">
                             {inv.students.guardian_phone}
                           </div>
                         )}
@@ -471,7 +584,7 @@ export function FeeManager({
                               : inv.status === 'overdue'
                               ? 'bg-rose-100 text-rose-800'
                               : inv.status === 'partial'
-                              ? 'bg-blue-100 text-blue-800'
+                              ? 'bg-brand-primary-soft text-brand-primary'
                               : 'bg-slate-100 text-slate-800'
                           }`}
                         >
@@ -481,8 +594,27 @@ export function FeeManager({
                           {inv.status.replace('_', ' ')}
                         </span>
                       </td>
+                      {canRecordManualPayment && (
+                        <td className="px-6 py-3.5 text-right">
+                          {canRecord ? (
+                            <button
+                              type="button"
+                              onClick={() => openManualPaymentModal(inv)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-semibold shadow-sm transition-colors"
+                            >
+                              <Banknote className="w-3.5 h-3.5" />
+                              Record Payment
+                            </button>
+                          ) : (
+                            <span className="text-xs text-slate-500">
+                              {inv.status === 'paid' ? 'Settled' : '—'}
+                            </span>
+                          )}
+                        </td>
+                      )}
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -585,9 +717,32 @@ export function FeeManager({
                 />
               </div>
 
+              {batches.length > 0 && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    Class / Batch (Optional)
+                  </label>
+                  <select
+                    value={genBatchId}
+                    onChange={(e) => setGenBatchId(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                  >
+                    <option value="">All Active Classes &amp; Students</option>
+                    {batches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.class_name} — {b.name}
+                        {b.default_monthly_fee !== null && b.default_monthly_fee !== undefined
+                          ? ` (${toPkrString(Number(b.default_monthly_fee))})`
+                          : ' (No default fee)'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                  Default Fee Amount (PKR)
+                  Fallback Fee Amount (PKR)
                 </label>
                 <input
                   type="number"
@@ -595,10 +750,10 @@ export function FeeManager({
                   min={1}
                   value={genDefaultAmount}
                   onChange={(e) => setGenDefaultAmount(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full rounded-lg border border-slate-300 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                 />
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Students with individual fee plans will be billed according to their custom rate.
+                <p className="text-[11px] text-slate-600 mt-1">
+                  Invoices use each student&apos;s class default monthly fee plus their adjustment. This amount is used only when a class has no default fee set.
                 </p>
               </div>
 
@@ -622,6 +777,131 @@ export function FeeManager({
           </div>
         </div>
       )}
+
+      {/* Manual Payment Recording Modal (Owner Only) */}
+      {manualPayInvoice && (() => {
+        const remaining = Number(
+          Math.max(0, Number(manualPayInvoice.amount_due) - Number(manualPayInvoice.amount_paid || 0)).toFixed(2)
+        );
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+            <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md p-6">
+              <div className="flex items-center justify-between mb-1">
+                <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                  <Banknote className="w-5 h-5 text-brand-primary" />
+                  Record Manual Payment
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setManualPayInvoice(null)}
+                  className="text-slate-500 hover:text-slate-700 text-sm font-semibold"
+                >
+                  ✕
+                </button>
+              </div>
+              <p className="text-xs text-slate-600 mb-4">
+                Student: <strong className="text-slate-900">{manualPayInvoice.students?.full_name || 'Student'}</strong> • Month:{' '}
+                <strong className="text-slate-900">{manualPayInvoice.billing_month}</strong>
+              </p>
+
+              <div className="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <div className="flex justify-between text-slate-600">
+                  <span>Invoice Amount:</span>
+                  <span className="font-mono font-semibold text-slate-900">{toPkrString(manualPayInvoice.amount_due)}</span>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Already Paid:</span>
+                  <span className="font-mono font-semibold text-emerald-700">{toPkrString(manualPayInvoice.amount_paid || 0)}</span>
+                </div>
+                <div className="flex justify-between pt-1 border-t border-slate-200 font-bold text-slate-900">
+                  <span>Still Owed:</span>
+                  <span className="font-mono text-rose-700">{toPkrString(remaining)}</span>
+                </div>
+              </div>
+
+              <form onSubmit={handleRecordManualPayment} className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                      Amount (PKR) *
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={remaining}
+                      step="0.01"
+                      value={manualAmount}
+                      onChange={(e) => setManualAmount(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                      Payment Date *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={manualDate}
+                      onChange={(e) => setManualDate(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    Payment Method *
+                  </label>
+                  <select
+                    value={manualMethod}
+                    onChange={(e) => setManualMethod(e.target.value as PaymentMethod)}
+                    className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="jazzcash">JazzCash</option>
+                    <option value="easypaisa">Easypaisa</option>
+                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    Note <span className="text-slate-600 font-normal">(Optional)</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={manualNotes}
+                    onChange={(e) => setManualNotes(e.target.value)}
+                    placeholder="e.g. Received cash at front desk"
+                    className="w-full rounded-lg border border-slate-300 p-2.5 text-xs text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setManualPayInvoice(null)}
+                    className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={recordingPayment}
+                    className="rounded-lg bg-brand-primary hover:bg-brand-primary-hover px-5 py-2 text-xs font-semibold text-white shadow transition disabled:opacity-50"
+                  >
+                    {recordingPayment ? 'Saving...' : 'Save Verified Payment'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

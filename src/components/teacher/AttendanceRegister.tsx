@@ -259,8 +259,8 @@ export function AttendanceRegister({ batches }: { batches: BatchOption[] }) {
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
               <Clock className="w-3.5 h-3.5 text-amber-600" /> Late: {counts.late}
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">
-              <UserCheck className="w-3.5 h-3.5 text-blue-600" /> Leave: {counts.leave}
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-primary-soft text-brand-primary">
+              <UserCheck className="w-3.5 h-3.5 text-brand-primary" /> Leave: {counts.leave}
             </span>
           </div>
         </div>
@@ -317,7 +317,7 @@ export function AttendanceRegister({ batches }: { batches: BatchOption[] }) {
                       <td className="px-6 py-4">
                         <div className="font-medium text-slate-900">{student.fullName}</div>
                         {student.guardianPhone && (
-                          <div className="text-xs text-slate-400">Guardian: {student.guardianPhone}</div>
+                          <div className="text-xs text-slate-500">Guardian: {student.guardianPhone}</div>
                         )}
                       </td>
                       <td className="px-6 py-4">
@@ -335,7 +335,7 @@ export function AttendanceRegister({ batches }: { batches: BatchOption[] }) {
                                     ? 'bg-rose-600 text-white shadow-sm'
                                     : st === 'late'
                                     ? 'bg-amber-500 text-white shadow-sm'
-                                    : 'bg-blue-600 text-white shadow-sm'
+                                    : 'bg-brand-primary text-white shadow-sm'
                                   : 'text-slate-600 hover:text-slate-900'
                               }`}
                             >
@@ -350,7 +350,7 @@ export function AttendanceRegister({ batches }: { batches: BatchOption[] }) {
                           value={current.remarks}
                           onChange={(e) => handleRemarksChange(student.id, e.target.value)}
                           placeholder="Optional notes or correction reason"
-                          className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder-slate-400"
+                          className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder-slate-500"
                         />
                       </td>
                     </tr>

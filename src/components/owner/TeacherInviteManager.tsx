@@ -104,9 +104,9 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
 
       {/* Generated Invitation Link Alert */}
       {generatedUrl && (
-        <div className="p-5 rounded-2xl bg-blue-50 border border-blue-200 shadow-2xs">
-          <h4 className="text-sm font-bold text-blue-900 flex items-center gap-2 mb-2">
-            <CheckCircle2 className="w-4 h-4 text-blue-700" />
+        <div className="p-5 rounded-2xl bg-brand-primary-subtle border border-brand-primary-soft shadow-sm">
+          <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-2">
+            <CheckCircle2 className="w-4 h-4 text-brand-primary" />
             Invitation Link Ready to Send:
           </h4>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -114,26 +114,26 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
               type="text"
               readOnly
               value={generatedUrl}
-              className="flex-1 px-3 py-2 bg-white border border-blue-200 rounded-lg text-xs font-mono text-slate-800 selection:bg-blue-200"
+              className="flex-1 px-3 py-2 bg-white border border-brand-primary-soft rounded-lg text-xs font-mono text-slate-800 selection:bg-brand-primary selection:text-white"
             />
             <button
               onClick={() => handleCopy(generatedUrl)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-2xs transition-colors shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors shrink-0"
             >
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               {copied ? 'Copied!' : 'Copy Link'}
             </button>
           </div>
-          <p className="mt-2 text-2xs text-blue-800">
+          <p className="mt-2 text-2xs text-slate-700">
             This invitation link is single-use, tied strictly to this teacher, and valid for 7 days.
           </p>
         </div>
       )}
 
       {/* Invitation Generator Form */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
         <div className="flex items-center gap-2.5 mb-4">
-          <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-brand-primary-soft text-brand-primary flex items-center justify-center">
             <Plus className="w-4 h-4" />
           </div>
           <div>
@@ -154,7 +154,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
               type="text"
               required
               placeholder="[Name]"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder-slate-500 focus:ring-2 focus:ring-brand-primary focus:outline-none"
             />
           </div>
 
@@ -167,7 +167,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
               type="email"
               required
               placeholder="teacher@example.com"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder-slate-500 focus:ring-2 focus:ring-brand-primary focus:outline-none"
             />
           </div>
 
@@ -179,7 +179,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
               name="phone"
               type="tel"
               placeholder="0300-1234567"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder-slate-500 focus:ring-2 focus:ring-brand-primary focus:outline-none"
             />
           </div>
 
@@ -191,7 +191,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
               name="assignedSubjects"
               type="text"
               placeholder="e.g. Mathematics, Physics"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder-slate-500 focus:ring-2 focus:ring-brand-primary focus:outline-none"
             />
           </div>
 
@@ -199,7 +199,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-2xs transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors disabled:opacity-50"
             >
               <Plus className="w-4 h-4" />
               {loading ? 'Generating...' : 'Generate Teacher Invitation Link'}
@@ -211,7 +211,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
       {/* Active Faculty & Pending Invitations Lists */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Active Teachers */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-4 border-b border-slate-100 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <GraduationCap className="w-4 h-4 text-emerald-600" />
@@ -244,7 +244,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
         </div>
 
         {/* Pending Invitations */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-4 border-b border-slate-100 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Clock className="w-4 h-4 text-amber-600" />

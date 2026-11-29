@@ -96,9 +96,9 @@ export function StudentResultsView({
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase">Highest Mark</span>
-            <CheckCircle2 className="w-4 h-4 text-blue-600" />
+            <CheckCircle2 className="w-4 h-4 text-brand-primary" />
           </div>
-          <div className="text-2xl font-bold text-blue-600">
+          <div className="text-2xl font-bold text-brand-primary">
             {summary.highestPercentage}%
           </div>
         </div>
@@ -125,11 +125,11 @@ export function StudentResultsView({
           </div>
 
           <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-slate-400" />
+            <Filter className="w-4 h-4 text-slate-500" />
             <select
               value={subjectFilter}
               onChange={(e) => setSubjectFilter(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
             >
               <option value="all">All Subjects</option>
               {subjects.map((sub) => (
@@ -142,7 +142,7 @@ export function StudentResultsView({
         </div>
 
         {filtered.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
+          <div className="p-12 text-center text-slate-500 text-sm">
             No published evaluation results found.
           </div>
         ) : (
@@ -185,7 +185,7 @@ export function StudentResultsView({
                               item.grade.startsWith('A')
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : item.grade === 'B'
-                                ? 'bg-blue-100 text-blue-800'
+                                ? 'bg-brand-primary-soft text-brand-primary'
                                 : item.grade === 'C'
                                 ? 'bg-amber-100 text-amber-800'
                                 : 'bg-rose-100 text-rose-800'

@@ -61,7 +61,7 @@ export function TeacherPersonalWorkloadView({
         </div>
 
         <div className="flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-slate-400" />
+          <Calendar className="w-4 h-4 text-slate-500" />
           <input
             type="month"
             value={selectedMonth}
@@ -69,7 +69,7 @@ export function TeacherPersonalWorkloadView({
               setSelectedMonth(e.target.value);
               window.location.href = `/teacher/workload?month=${e.target.value}`;
             }}
-            className="text-xs font-semibold text-slate-900 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-blue-600 focus:outline-none"
+            className="text-xs font-semibold text-slate-900 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-brand-primary focus:outline-none"
           />
         </div>
       </div>
@@ -84,7 +84,7 @@ export function TeacherPersonalWorkloadView({
           <div className="text-2xl font-extrabold text-slate-900 mt-1">
             {summary.attendanceRate}%
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">
+          <div className="text-[11px] text-slate-500 mt-0.5">
             {summary.daysPresent} present, {summary.daysLate} late
           </div>
         </div>
@@ -92,12 +92,12 @@ export function TeacherPersonalWorkloadView({
         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-semibold uppercase">Scheduled Lectures</span>
-            <BookOpen className="w-4 h-4 text-blue-600" />
+            <BookOpen className="w-4 h-4 text-brand-primary" />
           </div>
           <div className="text-2xl font-extrabold text-slate-900 mt-1">
             {summary.totalScheduledLectures}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Total class sessions</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">Total class sessions</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">

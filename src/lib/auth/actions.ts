@@ -2,6 +2,15 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import {
+  GENERIC_CLAIM_MISMATCH_MESSAGE,
+  checkAndRecordClaimAttempt,
+  findMatchingStudentRecord,
+  normalizeAcademyCode,
+  normalizeGuardianPhone,
+  normalizeStudentName,
+} from '@/lib/auth/studentClaim';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 
@@ -163,54 +172,137 @@ export async function updatePassword(formData: FormData): Promise<ActionResult> 
 }
 
 /**
- * First-time student account claim via Academy Code + CNIC.
- * Protects privacy: generic message if no match found.
+ * First-time student account claim via Academy Code + Full Name + Guardian Phone.
+ * Runs lookup, Auth account creation (email_confirm: true), profile upsert, and
+ * student linking entirely via the server admin client, rolling back the login
+ * if any later database step fails.
  */
 export async function claimStudentAccount(formData: FormData): Promise<ActionResult> {
-  const academyCode = formData.get('academyCode')?.toString().trim().toUpperCase();
-  const cnic = formData.get('cnic')?.toString().trim().replace(/[^0-9]/g, '');
-  const email = formData.get('email')?.toString().trim().toLowerCase();
-  const password = formData.get('password')?.toString();
+  const rawAcademyCode = formData.get('academyCode')?.toString() || '';
+  const rawStudentName =
+    formData.get('studentName')?.toString() ||
+    formData.get('fullName')?.toString() ||
+    formData.get('name')?.toString() ||
+    '';
+  const rawGuardianPhone =
+    formData.get('guardianPhone')?.toString() ||
+    formData.get('parentPhone')?.toString() ||
+    '';
+  const email = formData.get('email')?.toString().trim().toLowerCase() || '';
+  const password = formData.get('password')?.toString() || '';
 
-  if (!academyCode || !cnic || !email || !password) {
-    return { success: false, message: 'All fields are required.' };
+  const academyCode = normalizeAcademyCode(rawAcademyCode);
+  const normalizedName = normalizeStudentName(rawStudentName);
+  const normalizedPhone = normalizeGuardianPhone(rawGuardianPhone);
+
+  if (!academyCode || !normalizedName || !normalizedPhone || !email || !password) {
+    return {
+      success: false,
+      message: 'Academy code, student full name, guardian phone, email, and password are all required.',
+    };
+  }
+
+  if (normalizedPhone.length < 7) {
+    return {
+      success: false,
+      message: 'Please enter a valid guardian phone number.',
+    };
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      success: false,
+      message: 'Please enter a valid email address.',
+    };
   }
 
   if (password.length < 8) {
     return { success: false, message: 'Password must be at least 8 characters long.' };
   }
 
-  const supabase = createClient();
+  // Rate limit repeated claim attempts per IP / academy
+  let clientIp = 'unknown';
+  try {
+    const hdrs = headers();
+    clientIp =
+      hdrs.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      hdrs.get('x-real-ip')?.trim() ||
+      'unknown';
+  } catch {
+    // Non-request context fallback
+  }
 
-  // 1. Resolve academy by unique code
-  const { data: academy } = await supabase
-    .from('academies')
-    .select('id, name, status')
-    .eq('academy_code', academyCode)
-    .single();
-
-  if (!academy || academy.status !== 'active') {
-    // Generic response preventing academy enumeration
+  const scopedLimit = checkAndRecordClaimAttempt(`${clientIp}:${academyCode}`);
+  const globalLimit = checkAndRecordClaimAttempt(`ip:${clientIp}`, Date.now(), 10);
+  if (!scopedLimit.allowed || !globalLimit.allowed) {
     return {
       success: false,
-      message: 'If these details match an eligible record, instructions will be sent or the academy will review the request.',
+      message: 'Too many registration attempts. Please wait 15 minutes before trying again.',
     };
   }
 
-  // 2. Query students table for matching CNIC in this academy
-  // Using admin client or safe server check
-  const { data: studentRecord } = await supabase
-    .from('students')
-    .select('id, name, email, is_verified, status, linked_user_id')
-    .eq('academy_id', academy.id)
-    .eq('cnic', cnic)
-    .single();
-
-  if (!studentRecord || studentRecord.status !== 'active') {
-    // Generic message as required by Section 6 of specification
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return {
       success: false,
-      message: 'If these details match an eligible record, instructions will be sent or the academy will review the request.',
+      message: 'Server configuration error: student registration service is currently unavailable.',
+    };
+  }
+
+  let adminClient: ReturnType<typeof createAdminClient>;
+  try {
+    adminClient = createAdminClient();
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err?.message || 'Student registration service is currently unavailable.',
+    };
+  }
+
+  // 1. Resolve active academy by unique code using admin client
+  const { data: academy, error: academyErr } = await adminClient
+    .from('academies')
+    .select('id, name, status')
+    .eq('academy_code', academyCode)
+    .maybeSingle();
+
+  if (academyErr) {
+    return {
+      success: false,
+      message: 'Unable to process student registration right now. Please try again.',
+    };
+  }
+
+  if (!academy || academy.status !== 'active') {
+    return {
+      success: false,
+      message: GENERIC_CLAIM_MISMATCH_MESSAGE,
+    };
+  }
+
+  // 2. Lookup active students in this academy and match by normalized name + guardian phone
+  const { data: academyStudents, error: studentsErr } = await adminClient
+    .from('students')
+    .select('id, name, parent_phone, email, is_verified, status, linked_user_id')
+    .eq('academy_id', academy.id)
+    .eq('status', 'active');
+
+  if (studentsErr) {
+    return {
+      success: false,
+      message: 'Unable to process student registration right now. Please try again.',
+    };
+  }
+
+  const studentRecord = findMatchingStudentRecord(
+    academyStudents || [],
+    rawStudentName,
+    rawGuardianPhone
+  );
+
+  if (!studentRecord) {
+    return {
+      success: false,
+      message: GENERIC_CLAIM_MISMATCH_MESSAGE,
     };
   }
 
@@ -221,57 +313,136 @@ export async function claimStudentAccount(formData: FormData): Promise<ActionRes
     };
   }
 
-  // 3. Register user with Supabase Auth
-  const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: studentRecord.name,
-      },
-    },
-  });
+  // 3. Ensure email is not already used by an existing profile
+  const { data: existingProfile, error: existingProfileErr } = await adminClient
+    .from('profiles')
+    .select('id')
+    .eq('email', email)
+    .maybeSingle();
 
-  if (signUpError || !signUpData.user) {
+  if (existingProfileErr) {
     return {
       success: false,
-      message: signUpError?.message || 'Failed to initialize student account.',
+      message: 'Unable to verify email availability. Please try again.',
     };
   }
 
-  // 4. Create profile and link to student
-  const userId = signUpData.user.id;
-  const isPreVerifiedEmail = studentRecord.email && studentRecord.email.toLowerCase() === email;
+  if (existingProfile) {
+    return {
+      success: false,
+      message: 'An account with this email address already exists. Please sign in instead.',
+    };
+  }
 
-  // Insert profile with student role
-  await supabase.from('profiles').upsert({
+  // 4. Create confirmed Auth user with admin client (no confirmation email needed)
+  const { data: createdAuth, error: createUserErr } = await adminClient.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: {
+      full_name: studentRecord.name,
+    },
+  });
+
+  if (createUserErr || !createdAuth?.user) {
+    const msg = createUserErr?.message || 'Failed to create student login.';
+    if (
+      msg.toLowerCase().includes('already') ||
+      msg.toLowerCase().includes('exists') ||
+      msg.toLowerCase().includes('registered')
+    ) {
+      return {
+        success: false,
+        message: 'An account with this email address already exists. Please sign in instead.',
+      };
+    }
+    return {
+      success: false,
+      message: msg,
+    };
+  }
+
+  const userId = createdAuth.user.id;
+  const isPreVerifiedEmail = Boolean(
+    studentRecord.email && studentRecord.email.trim().toLowerCase() === email
+  );
+
+  const rollbackCreatedLogin = async () => {
+    await adminClient.auth.admin.deleteUser(userId);
+  };
+
+  // 5. Create student profile using admin client
+  const { error: profileErr } = await adminClient.from('profiles').upsert({
     id: userId,
     name: studentRecord.name,
     email,
     role: 'student',
     platform_role: 'member',
     academy_id: academy.id,
-    account_status: isPreVerifiedEmail ? 'active' : 'suspended', // Suspended until Principal approval if email unverified
+    account_status: isPreVerifiedEmail ? 'active' : 'suspended',
+    updated_at: new Date().toISOString(),
   });
 
-  // Link student record
-  await supabase.from('students').update({
-    linked_user_id: userId,
-    email,
-    is_verified: isPreVerifiedEmail ? true : false,
-  }).eq('id', studentRecord.id);
+  if (profileErr) {
+    await rollbackCreatedLogin();
+    return {
+      success: false,
+      message: `Failed to create student profile: ${profileErr.message}`,
+    };
+  }
+
+  // 6. Link student record to the newly created login
+  const { error: linkErr } = await adminClient
+    .from('students')
+    .update({
+      linked_user_id: userId,
+      email,
+      is_verified: isPreVerifiedEmail,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', studentRecord.id)
+    .eq('academy_id', academy.id);
+
+  if (linkErr) {
+    await rollbackCreatedLogin();
+    return {
+      success: false,
+      message: `Failed to link student enrollment record: ${linkErr.message}`,
+    };
+  }
+
+  revalidatePath('/owner');
+  revalidatePath('/owner/students');
+  revalidatePath('/owner/students/pending');
 
   if (!isPreVerifiedEmail) {
     return {
       success: true,
-      message: 'Registration submitted! Because this email was not previously on record with the academy, your account is pending Principal verification before access is unlocked.',
-      redirectUrl: '/login?notice=pending_approval',
+      message:
+        'Registration submitted! Your account is awaiting approval from your Academy Principal before sign-in is enabled.',
+      redirectUrl: '/login?notice=awaiting_approval',
     };
   }
 
+  // Sign the active student in on the server and redirect straight to /student
+  const supabase = createClient();
+  const { error: signInErr } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (signInErr) {
+    return {
+      success: true,
+      message: 'Student account registered and activated! You can sign in now.',
+      redirectUrl: '/login?notice=registered',
+    };
+  }
+
+  revalidatePath('/', 'layout');
   return {
     success: true,
-    message: 'Student account successfully created! Please check your email to confirm your address before logging in.',
-    redirectUrl: '/login?notice=registered',
+    message: 'Student account verified and activated!',
+    redirectUrl: '/student',
   };
 }

@@ -45,8 +45,6 @@ const config: Config = {
         '2xs': ['0.6875rem', { lineHeight: '1rem' }],
       },
       boxShadow: {
-        '2xs': '0 1px 2px rgba(0, 55, 112, 0.04)',
-        'xs': '0 1px 2px rgba(0, 55, 112, 0.06)',
         'stripe-1': '0 1px 3px rgba(0, 55, 112, 0.08)',
         'stripe-2': '0 8px 24px rgba(0, 55, 112, 0.08), 0 2px 6px rgba(0, 55, 112, 0.04)',
         'stripe-hero': '0 24px 60px -12px rgba(13, 37, 61, 0.22), 0 8px 20px -6px rgba(83, 58, 253, 0.14)',

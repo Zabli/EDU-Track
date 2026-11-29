@@ -64,7 +64,7 @@ export function DashboardHeader({ userName, role, academyName, academyLogoUrl }:
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={academyLogoUrl}
-              alt={academyName || 'Academy Logo'}
+              alt={academyName ? `${academyName} logo` : 'Academy logo'}
               className="w-9 h-9 rounded-xl object-contain bg-white border border-stripe-hairline shadow-stripe-1 p-0.5"
             />
           ) : (

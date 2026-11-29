@@ -60,7 +60,7 @@ export default async function OwnerReportsPage() {
             </Link>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-            <BarChart3 className="w-7 h-7 text-blue-700" />
+            <BarChart3 className="w-7 h-7 text-brand-primary" />
             Academy Analytics & Comprehensive Reports
           </h1>
           <p className="text-sm text-slate-600">

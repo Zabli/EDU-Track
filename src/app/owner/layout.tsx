@@ -1,6 +1,6 @@
 import React from 'react';
-import { AcademyThemeProvider } from '@/components/layout/AcademyThemeProvider';
+import { AcademyProtectedLayout } from '@/components/layout/AcademyProtectedLayout';
 
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
-  return <AcademyThemeProvider>{children}</AcademyThemeProvider>;
+  return <AcademyProtectedLayout expectedRole="owner">{children}</AcademyProtectedLayout>;
 }

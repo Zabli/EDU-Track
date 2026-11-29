@@ -4,7 +4,46 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAuthenticatedUser } from '@/lib/auth/session';
 import { generateAcademyCode, generateSimpleAcademyCode, isValidAcademyCode } from '@/lib/utils/academyCode';
+import { generateSecureTempPassword } from '@/lib/utils/password';
 import { revalidatePath } from 'next/cache';
+import crypto from 'crypto';
+
+const ALLOWED_LOGO_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
+
+function detectRealImageFormat(buffer: Buffer): { ext: 'png' | 'jpg' | 'webp'; mime: string } | null {
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return { ext: 'png', mime: 'image/png' };
+  }
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return { ext: 'jpg', mime: 'image/jpeg' };
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return { ext: 'webp', mime: 'image/webp' };
+  }
+  return null;
+}
+
+function isMatchingDeclaredMime(declaredMime: string, detectedExt: 'png' | 'jpg' | 'webp'): boolean {
+  const normalized = declaredMime.toLowerCase();
+  if (detectedExt === 'png') return normalized === 'image/png';
+  if (detectedExt === 'jpg') return normalized === 'image/jpeg' || normalized === 'image/jpg';
+  if (detectedExt === 'webp') return normalized === 'image/webp';
+  return false;
+}
 
 export interface AcademyActionResult {
   success: boolean;
@@ -31,18 +70,44 @@ export async function uploadAcademyLogoAction(formData: FormData): Promise<{ suc
       return { success: false, message: 'Image size must be less than 3MB.' };
     }
 
-    const supabase = createClient();
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
-    const filePath = `logos/logo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const declaredMime = file.type?.trim().toLowerCase() || '';
+    const fileName = file.name?.trim().toLowerCase() || '';
+
+    if (declaredMime.includes('svg') || fileName.endsWith('.svg')) {
+      return { success: false, message: 'SVG files are not allowed. Please upload a PNG, JPG, or WebP image.' };
+    }
+
+    if (declaredMime && !ALLOWED_LOGO_MIME_TYPES.has(declaredMime)) {
+      return { success: false, message: 'Only PNG, JPG, and WebP images are allowed.' };
+    }
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+
+    const detected = detectRealImageFormat(buffer);
+    if (!detected) {
+      const headerText = buffer.subarray(0, 256).toString('utf8').trimStart().toLowerCase();
+      if (headerText.includes('<svg')) {
+        return { success: false, message: 'SVG files are not allowed. Please upload a valid PNG, JPG, or WebP image.' };
+      }
+      return { success: false, message: 'Invalid image file. Only real PNG, JPG, and WebP files are allowed.' };
+    }
+
+    if (declaredMime && !isMatchingDeclaredMime(declaredMime, detected.ext)) {
+      return {
+        success: false,
+        message: 'File content does not match the declared image type. Only valid PNG, JPG, and WebP files are allowed.',
+      };
+    }
+
+    const supabase = createClient();
+    const filePath = `logos/logo-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${detected.ext}`;
 
     // Try uploading to 'academy-logos' storage bucket
     const { data: uploadData, error: uploadErr } = await supabase.storage
       .from('academy-logos')
       .upload(filePath, buffer, {
-        contentType: file.type || 'image/png',
+        contentType: detected.mime,
         upsert: true,
       });
 
@@ -59,7 +124,7 @@ export async function uploadAcademyLogoAction(formData: FormData): Promise<{ suc
     }
 
     // Fallback: If bucket is not yet provisioned, convert cleanly to Data URI so persistence is 100% reliable
-    const base64Uri = `data:${file.type || 'image/png'};base64,${buffer.toString('base64')}`;
+    const base64Uri = `data:${detected.mime};base64,${buffer.toString('base64')}`;
     return {
       success: true,
       url: base64Uri,
@@ -75,9 +140,7 @@ export async function uploadAcademyLogoAction(formData: FormData): Promise<{ suc
 
 /**
  * Public action: Submit prospective academy registration request.
- * Resilient to missing tables: tries academy_registration_requests first,
- * and if not present, saves directly into academies table with status = 'active'
- * respecting database constraints: CHECK (status IN ('active', 'suspended')).
+ * Saves the request as 'pending' in academy_registration_requests for Platform Admin review.
  */
 export async function submitAcademyRegistration(formData: FormData): Promise<AcademyActionResult> {
   const academyName = formData.get('academyName')?.toString().trim();
@@ -86,10 +149,6 @@ export async function submitAcademyRegistration(formData: FormData): Promise<Aca
   const ownerPhone = formData.get('ownerPhone')?.toString().trim();
   const city = formData.get('city')?.toString().trim() || null;
   const address = formData.get('address')?.toString().trim() || null;
-  const logoUrl = formData.get('logoUrl')?.toString().trim() || null;
-  const primaryColor = formData.get('primaryColor')?.toString().trim() || '#1565C0';
-  const secondaryColor = formData.get('secondaryColor')?.toString().trim() || '#00838F';
-  const welcomeText = formData.get('welcomeText')?.toString().trim() || null;
 
   if (!academyName || !ownerName || !ownerEmail || !ownerPhone) {
     return { success: false, message: 'Please fill in all required fields.' };
@@ -97,7 +156,6 @@ export async function submitAcademyRegistration(formData: FormData): Promise<Aca
 
   const supabase = createClient();
 
-  // Try saving to academy_registration_requests first
   try {
     const { error: reqInsertErr } = await supabase.from('academy_registration_requests').insert({
       academy_name: academyName,
@@ -109,137 +167,23 @@ export async function submitAcademyRegistration(formData: FormData): Promise<Aca
       status: 'pending',
     });
 
-    if (!reqInsertErr) {
+    if (reqInsertErr) {
       return {
-        success: true,
-        message: 'Academy registration request successfully submitted! Platform Administrators will review your application.',
+        success: false,
+        message: reqInsertErr.message || 'Failed to submit academy registration request. Please try again.',
       };
     }
-  } catch {
-    // Table not found or schema cache error — fallback to direct academy entry
-  }
 
-  // Fallback: Check if academy already registered in academies table
-  const { data: existingAcad } = await supabase
-    .from('academies')
-    .select('id, status')
-    .or(`name.ilike.${academyName},phone.eq.${ownerPhone}`)
-    .maybeSingle();
-
-  if (existingAcad) {
+    return {
+      success: true,
+      message: 'Academy registration request successfully submitted! Platform Administrators will review your application.',
+    };
+  } catch (err: any) {
     return {
       success: false,
-      message: 'An academy with this name or contact number is already registered.',
+      message: err?.message || 'Unable to submit academy registration request right now. Please try again.',
     };
   }
-
-  // Generate simple code (e.g. BA, BS, or BTA-XXXXXX)
-  const simpleCode = generateSimpleAcademyCode(academyName);
-
-  // 1. Resolve a valid owner profile ID to strictly satisfy academies_owner_id_fkey
-  let validOwnerId: string | null = null;
-  let adminClient: any = null;
-  try {
-    adminClient = createAdminClient();
-  } catch {
-    // Admin client optional
-  }
-
-  if (adminClient) {
-    const rawPassword = `EduTrack@${Math.floor(100000 + Math.random() * 900000)}`;
-    const { data: authUser, error: authErr } = await adminClient.auth.admin.createUser({
-      email: ownerEmail,
-      password: rawPassword,
-      email_confirm: true,
-      user_metadata: { full_name: ownerName },
-    });
-
-    if (authUser?.user?.id) {
-      validOwnerId = authUser.user.id;
-    } else if (authErr?.message.includes('already exists') || authErr?.message.includes('unique')) {
-      const { data: listUsers } = await adminClient.auth.admin.listUsers();
-      const match = listUsers?.users?.find((u: any) => u.email === ownerEmail);
-      if (match?.id) {
-        validOwnerId = match.id;
-      }
-    }
-
-    if (validOwnerId) {
-      // Upsert into profiles FIRST so profiles(id) exists BEFORE academies insert
-      await supabase.from('profiles').upsert({
-        id: validOwnerId,
-        role: 'owner',
-        platform_role: 'member',
-        name: ownerName,
-        email: ownerEmail,
-        phone_number: ownerPhone,
-        account_status: 'active',
-        updated_at: new Date().toISOString(),
-      });
-    }
-  }
-
-  // If no auth user could be provisioned via adminClient, satisfy academies_owner_id_fkey
-  // by associating with an existing profile (e.g. platform admin or existing profile)
-  if (!validOwnerId) {
-    const { data: fallbackProfile } = await supabase
-      .from('profiles')
-      .select('id')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle();
-
-    if (fallbackProfile?.id) {
-      validOwnerId = fallbackProfile.id;
-    }
-  }
-
-  if (!validOwnerId) {
-    return {
-      success: false,
-      message: 'Unable to initialize academy owner record. Please contact Platform Administration.',
-    };
-  }
-
-  // Insert into academies with valid owner_id (Satisfying CHECK (status IN ('active', 'suspended')) constraint)
-  const fullAddress = address ? `${address}${city ? ', ' + city : ''}` : city || null;
-
-  const { data: newAcadRecord, error: acadErr } = await supabase
-    .from('academies')
-    .insert({
-      name: academyName,
-      academy_code: simpleCode,
-      owner_id: validOwnerId,
-      phone: ownerPhone || null,
-      address: fullAddress,
-      status: 'active', // Strictly 'active'
-      logo_url: logoUrl,
-      primary_color: primaryColor,
-      secondary_color: secondaryColor,
-      welcome_text: welcomeText || `Principal: ${ownerName} (${ownerEmail})`,
-    })
-    .select('id')
-    .single();
-
-  if (acadErr || !newAcadRecord) {
-    return { success: false, message: acadErr?.message || 'Failed to submit registration request.' };
-  }
-
-  // Update profile and membership if validOwnerId was bound
-  if (validOwnerId) {
-    await supabase.from('profiles').update({ academy_id: newAcadRecord.id }).eq('id', validOwnerId);
-    await supabase.from('academy_memberships').upsert({
-      academy_id: newAcadRecord.id,
-      user_id: validOwnerId,
-      role: 'owner',
-      status: 'active',
-    });
-  }
-
-  return {
-    success: true,
-    message: 'Academy registration successfully completed! Welcome to EduTrack.',
-  };
 }
 
 /**
@@ -293,12 +237,21 @@ export async function adminCreateAcademy(input: {
     return { success: false, message: 'Academy Name, Owner Name, and Owner Email are required.' };
   }
 
-  const supabase = createClient();
-  let adminClient: any = null;
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return {
+      success: false,
+      message: 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is missing. Cannot create academy owner account.',
+    };
+  }
+
+  let adminClient: ReturnType<typeof createAdminClient>;
   try {
     adminClient = createAdminClient();
-  } catch {
-    // Service role key not set
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err?.message || 'Admin service client is unavailable. Please check SUPABASE_SERVICE_ROLE_KEY.',
+    };
   }
 
   // 1. Determine or validate academy code (simple code or generated)
@@ -308,7 +261,7 @@ export async function adminCreateAcademy(input: {
   }
 
   // Ensure unique code
-  const { data: codeCheck } = await supabase
+  const { data: codeCheck } = await adminClient
     .from('academies')
     .select('id')
     .eq('academy_code', code)
@@ -318,58 +271,67 @@ export async function adminCreateAcademy(input: {
     code = `${code}-${Math.floor(10 + Math.random() * 90)}`;
   }
 
-  // 2. Create Owner in Auth (or retrieve existing)
-  const rawPassword = input.ownerPassword?.trim() || 'Admin@12345';
-  let ownerUserId: string;
+  // 2. Create Owner in Auth (do not reuse or reset password for existing emails)
+  const normalizedEmail = input.ownerEmail.trim().toLowerCase();
+  const rawPassword = input.ownerPassword?.trim() || generateSecureTempPassword();
 
-  if (adminClient) {
-    const { data: authUser, error: authErr } = await adminClient.auth.admin.createUser({
-      email: input.ownerEmail.toLowerCase(),
-      password: rawPassword,
-      email_confirm: true,
-      user_metadata: { full_name: input.ownerName },
-    });
+  const { data: existingProfile, error: existingProfileErr } = await adminClient
+    .from('profiles')
+    .select('id')
+    .eq('email', normalizedEmail)
+    .maybeSingle();
 
-    if (authErr) {
-      if (authErr.message.includes('already exists') || authErr.message.includes('unique')) {
-        const { data: listUsers } = await adminClient.auth.admin.listUsers();
-        const match = listUsers?.users?.find((u: any) => u.email === input.ownerEmail.toLowerCase());
-        if (!match) {
-          return { success: false, message: `Auth error: ${authErr.message}` };
-        }
-        ownerUserId = match.id;
-        // Update their password to specified password
-        await adminClient.auth.admin.updateUserById(ownerUserId, { password: rawPassword });
-      } else {
-        return { success: false, message: `Failed to create owner auth: ${authErr.message}` };
-      }
-    } else {
-      ownerUserId = authUser.user.id;
-    }
-  } else {
-    // Fallback if service-role key is unconfigured: use client signup or current admin ID
-    const { data: suData, error: suErr } = await supabase.auth.signUp({
-      email: input.ownerEmail.toLowerCase(),
-      password: rawPassword,
-      options: { data: { full_name: input.ownerName } },
-    });
-    ownerUserId = suData.user?.id || user.userId;
+  if (existingProfileErr) {
+    return { success: false, message: `Failed to verify owner email availability: ${existingProfileErr.message}` };
   }
+  if (existingProfile) {
+    return {
+      success: false,
+      message: `An account with the email "${normalizedEmail}" already exists. Cannot create or approve an academy for an existing email.`,
+    };
+  }
+
+  const { data: authUser, error: authErr } = await adminClient.auth.admin.createUser({
+    email: normalizedEmail,
+    password: rawPassword,
+    email_confirm: true,
+    user_metadata: { full_name: input.ownerName.trim(), must_change_password: true },
+  });
+
+  if (authErr || !authUser?.user) {
+    const msg = authErr?.message || 'Failed to create owner auth account.';
+    if (
+      msg.toLowerCase().includes('already') ||
+      msg.toLowerCase().includes('exists') ||
+      msg.toLowerCase().includes('unique') ||
+      msg.toLowerCase().includes('registered')
+    ) {
+      return {
+        success: false,
+        message: `An account with the email "${normalizedEmail}" already exists. Cannot create or approve an academy for an existing email.`,
+      };
+    }
+    return { success: false, message: `Failed to create owner auth: ${msg}` };
+  }
+
+  const ownerUserId = authUser.user.id;
 
   // 2b. CRUCIAL: Upsert owner profile BEFORE inserting into academies!
   // This satisfies the foreign key constraint academies_owner_id_fkey (owner_id REFERENCES profiles(id)).
-  const { error: profileErr } = await supabase.from('profiles').upsert({
+  const { error: profileErr } = await adminClient.from('profiles').upsert({
     id: ownerUserId,
     name: input.ownerName.trim(),
-    email: input.ownerEmail.toLowerCase().trim(),
+    email: normalizedEmail,
     phone_number: input.phone?.trim() || null,
     role: 'owner',
     platform_role: 'member',
     account_status: 'active',
+    must_change_password: true,
     updated_at: new Date().toISOString(),
   });
 
   if (profileErr) {
+    await adminClient.auth.admin.deleteUser(ownerUserId);
     return { success: false, message: `Failed to initialize owner profile: ${profileErr.message}` };
   }
 
@@ -378,7 +340,7 @@ export async function adminCreateAcademy(input: {
   const fullAddress = input.address ? `${input.address}${input.city ? ', ' + input.city : ''}` : input.city || null;
 
   // 3. Insert into academies
-  const { data: newAcad, error: acadErr } = await supabase
+  const { data: newAcad, error: acadErr } = await adminClient
     .from('academies')
     .insert({
       name: input.name.trim(),
@@ -396,16 +358,17 @@ export async function adminCreateAcademy(input: {
     .single();
 
   if (acadErr || !newAcad) {
+    await adminClient.auth.admin.deleteUser(ownerUserId);
     return { success: false, message: acadErr?.message || 'Failed to create academy record.' };
   }
 
   // 4. Update owner profile with academy_id & upsert membership
-  await supabase.from('profiles').update({
+  await adminClient.from('profiles').update({
     academy_id: newAcad.id,
     updated_at: new Date().toISOString(),
   }).eq('id', ownerUserId);
 
-  await supabase.from('academy_memberships').upsert({
+  await adminClient.from('academy_memberships').upsert({
     academy_id: newAcad.id,
     user_id: ownerUserId,
     role: 'owner',
@@ -565,34 +528,183 @@ export async function adminDeleteAcademy(academyId: string): Promise<AcademyActi
     return { success: false, message: 'Unauthorized: Platform Administrator privileges required.' };
   }
 
-  const supabase = createClient();
-
-  // Cascading deletes for all related data
-  try {
-    await supabase.from('test_results').delete().eq('academy_id', academyId);
-    await supabase.from('tests').delete().eq('academy_id', academyId);
-    await supabase.from('attendance_audit_logs').delete().eq('academy_id', academyId);
-    await supabase.from('attendance').delete().eq('academy_id', academyId);
-    await supabase.from('teacher_attendance').delete().eq('academy_id', academyId);
-    await supabase.from('teacher_payments').delete().eq('academy_id', academyId);
-    await supabase.from('payments').delete().eq('academy_id', academyId);
-    await supabase.from('fee_invoices').delete().eq('academy_id', academyId);
-    await supabase.from('fee_plans').delete().eq('academy_id', academyId);
-    await supabase.from('student_removal_requests').delete().eq('academy_id', academyId);
-    await supabase.from('leave_requests').delete().eq('academy_id', academyId);
-    await supabase.from('student_batches').delete().eq('academy_id', academyId);
-    await supabase.from('students').delete().eq('academy_id', academyId);
-    await supabase.from('batches').delete().eq('academy_id', academyId);
-    await supabase.from('teacher_invitations').delete().eq('academy_id', academyId);
-    await supabase.from('academy_memberships').delete().eq('academy_id', academyId);
-  } catch {
-    // Continue deleting core academy
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return {
+      success: false,
+      message: 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required to delete an academy and its linked user accounts.',
+    };
   }
 
-  const { error } = await supabase.from('academies').delete().eq('id', academyId);
+  const db = createAdminClient();
+
+  // Fetch academy owner and all linked academy members before deleting rows
+  const { data: academyRow, error: academyFetchErr } = await db
+    .from('academies')
+    .select('id, owner_id')
+    .eq('id', academyId)
+    .maybeSingle();
+  if (academyFetchErr) {
+    return { success: false, message: `Failed to load academy record: ${academyFetchErr.message}` };
+  }
+  if (!academyRow) {
+    return { success: false, message: 'Academy not found.' };
+  }
+
+  const { data: membershipRows, error: membershipFetchErr } = await db
+    .from('academy_memberships')
+    .select('user_id')
+    .eq('academy_id', academyId);
+  if (membershipFetchErr) {
+    return { success: false, message: `Failed to load academy memberships: ${membershipFetchErr.message}` };
+  }
+
+  const candidateUserIds = Array.from(
+    new Set(
+      [
+        academyRow.owner_id,
+        ...(membershipRows || []).map((row: { user_id: string | null }) => row.user_id),
+      ].filter((id): id is string => Boolean(id) && id !== user.userId)
+    )
+  );
+
+  let deletableUserIds: string[] = [];
+  if (candidateUserIds.length > 0) {
+    const { data: linkedProfiles, error: linkedProfilesErr } = await db
+      .from('profiles')
+      .select('id, platform_role')
+      .in('id', candidateUserIds);
+    if (linkedProfilesErr) {
+      return { success: false, message: `Failed to check linked user roles: ${linkedProfilesErr.message}` };
+    }
+
+    const platformAdminIds = new Set(
+      (linkedProfiles || [])
+        .filter((p: { id: string; platform_role: string | null }) => p.platform_role === 'platform_admin')
+        .map((p: { id: string }) => p.id)
+    );
+    deletableUserIds = candidateUserIds.filter((uid) => !platformAdminIds.has(uid));
+  }
+
+  const { data: studentRows, error: studentFetchErr } = await db
+    .from('students')
+    .select('id')
+    .eq('academy_id', academyId);
+  if (studentFetchErr) {
+    return { success: false, message: `Failed to fetch academy students: ${studentFetchErr.message}` };
+  }
+  const studentIds = (studentRows || []).map((s: any) => s.id);
+
+  const { data: batchRows, error: batchFetchErr } = await db
+    .from('batches')
+    .select('id')
+    .eq('academy_id', academyId);
+  if (batchFetchErr) {
+    return { success: false, message: `Failed to fetch academy batches: ${batchFetchErr.message}` };
+  }
+  const batchIds = (batchRows || []).map((b: any) => b.id);
+
+  // Batch-scoped cascading deletes
+  if (batchIds.length > 0) {
+    const { data: testRows, error: testFetchErr } = await db
+      .from('tests')
+      .select('id')
+      .in('batch_id', batchIds);
+    if (testFetchErr) {
+      return { success: false, message: `Failed to fetch academy tests: ${testFetchErr.message}` };
+    }
+    const testIds = (testRows || []).map((t: any) => t.id);
+
+    if (testIds.length > 0) {
+      const { error: trErr } = await db.from('test_results').delete().in('test_id', testIds);
+      if (trErr) return { success: false, message: `Failed to delete test results: ${trErr.message}` };
+    }
+
+    const { error: testsErr } = await db.from('tests').delete().in('batch_id', batchIds);
+    if (testsErr) return { success: false, message: `Failed to delete tests: ${testsErr.message}` };
+
+    const { error: attAuditErr } = await db.from('attendance_audit_logs').delete().in('batch_id', batchIds);
+    if (attAuditErr) return { success: false, message: `Failed to delete attendance audit logs: ${attAuditErr.message}` };
+
+    const { error: attErr } = await db.from('attendance').delete().in('batch_id', batchIds);
+    if (attErr) return { success: false, message: `Failed to delete attendance records: ${attErr.message}` };
+
+    const { error: bsBatchErr } = await db.from('batch_students').delete().in('batch_id', batchIds);
+    if (bsBatchErr) return { success: false, message: `Failed to delete batch_students: ${bsBatchErr.message}` };
+  }
+
+  // Student-scoped cascading deletes
+  if (studentIds.length > 0) {
+    const { data: invoiceRows, error: invFetchErr } = await db
+      .from('fee_invoices')
+      .select('id')
+      .in('student_id', studentIds);
+    if (invFetchErr) {
+      return { success: false, message: `Failed to fetch fee invoices: ${invFetchErr.message}` };
+    }
+    const invoiceIds = (invoiceRows || []).map((inv: any) => inv.id);
+
+    if (invoiceIds.length > 0) {
+      const { error: payInvErr } = await db.from('payments').delete().in('invoice_id', invoiceIds);
+      if (payInvErr) return { success: false, message: `Failed to delete invoice payments: ${payInvErr.message}` };
+    }
+
+    const { error: payStuErr } = await db.from('payments').delete().in('student_id', studentIds);
+    if (payStuErr) return { success: false, message: `Failed to delete student payments: ${payStuErr.message}` };
+
+    const { error: invErr } = await db.from('fee_invoices').delete().in('student_id', studentIds);
+    if (invErr) return { success: false, message: `Failed to delete fee invoices: ${invErr.message}` };
+
+    const { error: fpErr } = await db.from('fee_plans').delete().in('student_id', studentIds);
+    if (fpErr) return { success: false, message: `Failed to delete fee plans: ${fpErr.message}` };
+
+    const { error: bsStuErr } = await db.from('batch_students').delete().in('student_id', studentIds);
+    if (bsStuErr) return { success: false, message: `Failed to delete batch_students: ${bsStuErr.message}` };
+
+    const { error: trStuErr } = await db.from('test_results').delete().in('student_id', studentIds);
+    if (trStuErr) return { success: false, message: `Failed to delete student test results: ${trStuErr.message}` };
+  }
+
+  // Academy-scoped deletes
+  const academyTables = [
+    'teacher_attendance',
+    'teacher_payments',
+    'student_removal_requests',
+    'leave_requests',
+    'students',
+    'batches',
+    'teacher_invitations',
+    'academy_memberships',
+  ] as const;
+
+  for (const table of academyTables) {
+    const { error: tableErr } = await db.from(table).delete().eq('academy_id', academyId);
+    if (tableErr) {
+      return { success: false, message: `Failed to delete ${table}: ${tableErr.message}` };
+    }
+  }
+
+  const { error: profErr } = await db
+    .from('profiles')
+    .update({ academy_id: null, updated_at: new Date().toISOString() })
+    .eq('academy_id', academyId);
+  if (profErr) {
+    return { success: false, message: `Failed to unlink academy profiles: ${profErr.message}` };
+  }
+
+  const { error } = await db.from('academies').delete().eq('id', academyId);
 
   if (error) {
     return { success: false, message: `Failed to delete academy: ${error.message}` };
+  }
+
+  for (const uid of deletableUserIds) {
+    const { error: delUserErr } = await db.auth.admin.deleteUser(uid);
+    if (delUserErr) {
+      return {
+        success: false,
+        message: `Academy records were deleted, but failed to delete linked auth user (${uid}): ${delUserErr.message}`,
+      };
+    }
   }
 
   revalidatePath('/admin');
@@ -600,7 +712,7 @@ export async function adminDeleteAcademy(academyId: string): Promise<AcademyActi
 
   return {
     success: true,
-    message: 'Academy and all its associated records have been completely removed.',
+    message: 'Academy, its associated records, and linked user accounts have been completely removed.',
   };
 }
 
@@ -637,38 +749,12 @@ export async function approveAcademyRequest(requestId: string): Promise<AcademyA
         return { success: false, message: updateErr.message };
       }
 
-      // Generate a fresh temporary password if owner account exists and service role is available
-      let tempCredentials: { email: string; password: string } | undefined;
-      if (acadMatch.owner_id) {
-        try {
-          const adminClient = createAdminClient();
-          const { data: ownerProfile } = await supabase
-            .from('profiles')
-            .select('email')
-            .eq('id', acadMatch.owner_id)
-            .maybeSingle();
-
-          if (ownerProfile?.email) {
-            const tempPassword = `EduTrack@${Math.floor(100000 + Math.random() * 900000)}`;
-            const { error: pwErr } = await adminClient.auth.admin.updateUserById(acadMatch.owner_id, {
-              password: tempPassword,
-            });
-            if (!pwErr) {
-              tempCredentials = { email: ownerProfile.email, password: tempPassword };
-            }
-          }
-        } catch {
-          // Service role key optional in fallback path
-        }
-      }
-
       revalidatePath('/admin');
       revalidatePath('/admin/academies');
       return {
         success: true,
         message: `Academy "${acadMatch.name}" approved and activated.`,
         academyCode: acadMatch.academy_code,
-        credentials: tempCredentials,
       };
     }
 
@@ -685,7 +771,7 @@ export async function approveAcademyRequest(requestId: string): Promise<AcademyA
 
     if (request) {
       const code = generateSimpleAcademyCode(request.academy_name);
-      const tempPassword = `EduTrack@${Math.floor(100000 + Math.random() * 900000)}`;
+      const tempPassword = generateSecureTempPassword();
 
       const createRes = await adminCreateAcademy({
         name: request.academy_name,

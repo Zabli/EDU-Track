@@ -45,6 +45,8 @@ export default async function OwnerFeesPage() {
     pendingCount: 0,
   };
 
+  const isAcademyOwner = user.role === 'owner' && user.academyId === academyId;
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <DashboardHeader
@@ -69,7 +71,7 @@ export default async function OwnerFeesPage() {
             Tuition Fee & Payment Proof Ledger
           </h1>
           <p className="text-sm text-slate-600">
-            Audit external payment proofs (JazzCash / Easypaisa), generate monthly billing, and reconcile student fee accounts.
+            Audit external payment proofs (JazzCash / Easypaisa), record manual payments, generate monthly billing, and reconcile student fee accounts.
           </p>
         </div>
 
@@ -78,6 +80,8 @@ export default async function OwnerFeesPage() {
           summary={res.summary || defaultSummary}
           invoices={formattedInvoices}
           pendingPayments={formattedPending}
+          batches={res.batches || []}
+          canRecordManualPayment={isAcademyOwner}
         />
       </main>
     </div>

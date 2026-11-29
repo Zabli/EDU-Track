@@ -62,7 +62,7 @@ export function AcademyReportsView({
       <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-blue-700" />
+            <BarChart3 className="w-5 h-5 text-brand-primary" />
             Academy-Wide Analytics & Operations Report
           </h2>
           <p className="text-xs text-slate-500">
@@ -91,19 +91,19 @@ export function AcademyReportsView({
           <div className="text-3xl font-extrabold text-slate-900 mt-2">
             {overview.overallAttendanceRate}%
           </div>
-          <p className="text-xs text-slate-400 mt-1">Across all registered sessions</p>
+          <p className="text-xs text-slate-500 mt-1">Across all registered sessions</p>
         </div>
 
         {/* Academic Performance */}
         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-semibold uppercase">Average Test Score</span>
-            <GraduationCap className="w-5 h-5 text-blue-600" />
+            <GraduationCap className="w-5 h-5 text-brand-primary" />
           </div>
-          <div className="text-3xl font-extrabold text-blue-700 mt-2">
+          <div className="text-3xl font-extrabold text-brand-primary mt-2">
             {overview.averageTestScore}%
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             {overview.totalTestEvaluations} student marks evaluated
           </p>
         </div>
@@ -117,7 +117,7 @@ export function AcademyReportsView({
           <div className="text-3xl font-extrabold text-indigo-700 mt-2">
             {overview.feeCollectionRate}%
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             {overview.pendingProofCount} pending verification
           </p>
         </div>
@@ -131,7 +131,7 @@ export function AcademyReportsView({
           <div className="text-3xl font-extrabold text-slate-900 mt-2">
             {overview.lectureCompletionRate}%
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             {overview.totalCompletedLectures} of {overview.totalScheduledLectures} delivered
           </p>
         </div>
@@ -142,7 +142,7 @@ export function AcademyReportsView({
         {/* Grade Distribution */}
         <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
           <h3 className="font-bold text-slate-900 text-sm mb-1 flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-blue-700" />
+            <GraduationCap className="w-4 h-4 text-brand-primary" />
             Academic Grade Distribution
           </h3>
           <p className="text-xs text-slate-500 mb-4">
@@ -164,7 +164,7 @@ export function AcademyReportsView({
                         grade === 'A*'
                           ? 'bg-purple-600'
                           : grade === 'A'
-                          ? 'bg-blue-600'
+                          ? 'bg-brand-primary'
                           : grade === 'B'
                           ? 'bg-emerald-600'
                           : grade === 'C'
@@ -222,10 +222,10 @@ export function AcademyReportsView({
             </div>
 
             <div className="flex items-center justify-between pt-2.5">
-              <span className="text-xs text-blue-700 font-semibold">
+              <span className="text-xs text-brand-primary font-semibold">
                 Total Faculty Compensation Paid
               </span>
-              <span className="font-mono text-sm font-bold text-blue-700">
+              <span className="font-mono text-sm font-bold text-brand-primary">
                 ₨ {overview.totalTeacherCompensationPaid.toLocaleString()}
               </span>
             </div>
@@ -237,7 +237,7 @@ export function AcademyReportsView({
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-blue-700" />
+            <BookOpen className="w-4 h-4 text-brand-primary" />
             Class & Batch Operations Roster ({batches.length} Batches)
           </h3>
           <span className="text-xs text-slate-500">
@@ -246,7 +246,7 @@ export function AcademyReportsView({
         </div>
 
         {batches.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
+          <div className="p-12 text-center text-slate-500 text-sm">
             No batches configured yet.
           </div>
         ) : (

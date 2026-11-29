@@ -155,16 +155,16 @@ export function TeacherPaymentManager({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
           <div className="text-xs font-semibold text-slate-500 uppercase">Total Compensation Paid</div>
-          <div className="text-2xl font-extrabold text-blue-700 mt-1">
+          <div className="text-2xl font-extrabold text-brand-primary mt-1">
             ₨ {totalPaid.toLocaleString()}
           </div>
-          <div className="text-xs text-slate-400 mt-1">Across all recorded faculty payments</div>
+          <div className="text-xs text-slate-500 mt-1">Across all recorded faculty payments</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
           <div className="text-xs font-semibold text-slate-500 uppercase">Disbursement Count</div>
           <div className="text-2xl font-extrabold text-slate-900 mt-1">{payments.length}</div>
-          <div className="text-xs text-slate-400 mt-1">Individual payment entries recorded</div>
+          <div className="text-xs text-slate-500 mt-1">Individual payment entries recorded</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
@@ -172,7 +172,7 @@ export function TeacherPaymentManager({
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
-            className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 transition shadow-sm"
+            className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-hover transition shadow-sm"
           >
             <PlusCircle className="w-4 h-4" />
             Record Faculty Payment
@@ -191,7 +191,7 @@ export function TeacherPaymentManager({
               type="month"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="text-xs font-semibold text-slate-900 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-blue-600 focus:outline-none"
+              className="text-xs font-semibold text-slate-900 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-brand-primary focus:outline-none"
             />
           </div>
 
@@ -202,7 +202,7 @@ export function TeacherPaymentManager({
             <select
               value={selectedTeacherId}
               onChange={(e) => setSelectedTeacherId(e.target.value)}
-              className="text-xs font-semibold text-slate-900 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-blue-600 focus:outline-none"
+              className="text-xs font-semibold text-slate-900 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-brand-primary focus:outline-none"
             >
               <option value="">All Faculty</option>
               {teachers.map((t) => (
@@ -228,13 +228,13 @@ export function TeacherPaymentManager({
         </div>
 
         <div className="relative">
-          <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
           <input
             type="text"
             placeholder="Search by teacher or reference..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 pr-4 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 w-full md:w-64"
+            className="pl-9 pr-4 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-primary w-full md:w-64"
           />
         </div>
       </div>
@@ -243,7 +243,7 @@ export function TeacherPaymentManager({
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-blue-700" />
+            <Receipt className="w-4 h-4 text-brand-primary" />
             Teacher Compensation Ledger ({filteredPayments.length} Records)
           </h2>
           <span className="text-xs text-slate-500">
@@ -253,7 +253,7 @@ export function TeacherPaymentManager({
         </div>
 
         {filteredPayments.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
+          <div className="p-12 text-center text-slate-500 text-sm">
             No teacher payment records found matching the criteria. Click &quot;Record Faculty Payment&quot; to log compensation.
           </div>
         ) : (
@@ -310,7 +310,7 @@ export function TeacherPaymentManager({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg p-6">
             <h3 className="font-bold text-slate-900 text-base mb-1 flex items-center gap-2">
-              <PlusCircle className="w-5 h-5 text-blue-700" />
+              <PlusCircle className="w-5 h-5 text-brand-primary" />
               Record Faculty Compensation
             </h3>
             <p className="text-xs text-slate-500 mb-4">
@@ -326,7 +326,7 @@ export function TeacherPaymentManager({
                   required
                   value={formTeacherId}
                   onChange={(e) => setFormTeacherId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                 >
                   {teachers.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -350,7 +350,7 @@ export function TeacherPaymentManager({
                     onChange={(e) =>
                       setFormAmount(e.target.value ? Number(e.target.value) : '')
                     }
-                    className="w-full rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                   />
                 </div>
 
@@ -363,7 +363,7 @@ export function TeacherPaymentManager({
                     required
                     value={formMonth}
                     onChange={(e) => setFormMonth(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                   />
                 </div>
               </div>
@@ -378,7 +378,7 @@ export function TeacherPaymentManager({
                     required
                     value={formDate}
                     onChange={(e) => setFormDate(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                   />
                 </div>
 
@@ -389,7 +389,7 @@ export function TeacherPaymentManager({
                   <select
                     value={formMethod}
                     onChange={(e) => setFormMethod(e.target.value as PaymentMethod)}
-                    className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                   >
                     <option value="bank_transfer">Bank Transfer</option>
                     <option value="cash">Cash in Hand</option>
@@ -410,7 +410,7 @@ export function TeacherPaymentManager({
                   placeholder="e.g. HBL-TRX-948102 or Cheque #4928"
                   value={formReference}
                   onChange={(e) => setFormReference(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                  className="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-primary font-mono"
                 />
               </div>
 
@@ -423,7 +423,7 @@ export function TeacherPaymentManager({
                   placeholder="e.g. Included monthly conveyance stipend."
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                 />
               </div>
 
@@ -438,7 +438,7 @@ export function TeacherPaymentManager({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-lg bg-blue-700 px-4 py-1.5 text-xs font-semibold text-white shadow hover:bg-blue-800 transition disabled:opacity-50"
+                  className="rounded-lg bg-brand-primary px-4 py-1.5 text-xs font-semibold text-white shadow hover:bg-brand-primary-hover transition disabled:opacity-50"
                 >
                   {submitting ? 'Recording...' : 'Save Payment Record'}
                 </button>

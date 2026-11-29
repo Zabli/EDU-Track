@@ -161,7 +161,7 @@ export function AddTeacherManager({ academyId, teachers: initialTeachers }: Prop
               <button
                 type="button"
                 onClick={() => handleCopyPassword(createdCredentials.tempPassword)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-2xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors"
               >
                 {copiedPassword ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copiedPassword ? 'Copied!' : 'Copy'}
@@ -187,7 +187,7 @@ export function AddTeacherManager({ academyId, teachers: initialTeachers }: Prop
       )}
 
       {/* Add Teacher Form */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
         <div className="flex items-center gap-2.5 mb-5">
           <div className="w-9 h-9 rounded-xl bg-brand-primary-soft text-brand-primary flex items-center justify-center">
             <UserPlus className="w-4 h-4" />
@@ -245,7 +245,7 @@ export function AddTeacherManager({ academyId, teachers: initialTeachers }: Prop
 
           <div>
             <label htmlFor="subject" className="block text-xs font-semibold text-slate-700 mb-1">
-              Subject <span className="text-slate-400 font-normal">(Optional)</span>
+              Subject <span className="text-slate-600 font-normal">(Optional)</span>
             </label>
             <input
               id="subject"
@@ -260,7 +260,7 @@ export function AddTeacherManager({ academyId, teachers: initialTeachers }: Prop
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-2xs transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors disabled:opacity-50"
             >
               <UserPlus className="w-4 h-4" />
               {loading ? 'Creating Login...' : 'Add Teacher & Generate Password'}
@@ -270,7 +270,7 @@ export function AddTeacherManager({ academyId, teachers: initialTeachers }: Prop
       </div>
 
       {/* Active Academy Teachers List */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <GraduationCap className="w-4 h-4 text-brand-primary" />

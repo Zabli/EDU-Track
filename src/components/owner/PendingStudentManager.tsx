@@ -94,14 +94,14 @@ export function PendingStudentManager({ students: initialStudents }: Props) {
       )}
 
       {/* Security notice */}
-      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3 shadow-2xs">
+      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3 shadow-sm">
         <ShieldCheck className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
         <div className="text-xs text-amber-900 leading-relaxed">
           <strong>Identity Safeguard:</strong> Students listed below claimed their account using CNIC matching, but their email was unverified on academy records. Please verify the student or guardian identity before approving access to prevent identity theft.
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Clock className="w-4 h-4 text-amber-600" />
@@ -113,7 +113,7 @@ export function PendingStudentManager({ students: initialStudents }: Props) {
           <div className="text-center py-12 text-slate-500 text-sm">
             <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
             <p className="font-medium text-slate-700">No pending student claims awaiting approval.</p>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               All registered students have verified emails or have already been confirmed by the Principal.
             </p>
           </div>
@@ -124,14 +124,14 @@ export function PendingStudentManager({ students: initialStudents }: Props) {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-slate-900 text-base">{s.name}</span>
-                    <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-blue-100 text-blue-800">
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-brand-primary-soft text-brand-primary">
                       Class: {s.class_name}
                     </span>
                   </div>
                   <div className="mt-1.5 text-xs text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
                     {s.cnic && (
                       <span className="flex items-center gap-1 font-mono">
-                        <KeyRound className="w-3.5 h-3.5 text-slate-400" />
+                        <KeyRound className="w-3.5 h-3.5 text-slate-500" />
                         CNIC: {s.cnic.slice(0, 5)}*****{s.cnic.slice(-2)}
                       </span>
                     )}
@@ -152,7 +152,7 @@ export function PendingStudentManager({ students: initialStudents }: Props) {
                   <button
                     onClick={() => handleApprove(s.id)}
                     disabled={loadingId === s.id}
-                    className="px-4 py-1.5 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-2xs transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                    className="px-4 py-1.5 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors disabled:opacity-50 flex items-center gap-1.5"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     {loadingId === s.id ? 'Approving...' : 'Approve & Activate'}

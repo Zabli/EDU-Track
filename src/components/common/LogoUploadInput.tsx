@@ -17,7 +17,7 @@ export function LogoUploadInput({
   onLogoChange,
   inputName = 'logoUrl',
   label = 'Academy Brand Logo',
-  description = 'Upload a high-resolution logo (PNG, JPG, SVG, WebP) or enter an image URL.',
+  description = 'Upload a high-resolution logo (PNG, JPG, or WebP) or enter an image URL.',
 }: LogoUploadInputProps) {
   const [logoUrl, setLogoUrl] = useState<string | null>(currentLogoUrl || null);
   const [mode, setMode] = useState<'upload' | 'url'>('upload');
@@ -37,6 +37,13 @@ export function LogoUploadInput({
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Validate allowed file types (PNG, JPG, WebP)
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+    if (!allowedTypes.includes(file.type.toLowerCase())) {
+      setErrorMsg('Only PNG, JPG, and WebP images are allowed.');
+      return;
+    }
 
     // Validate size (max 3MB)
     if (file.size > 3 * 1024 * 1024) {
@@ -106,7 +113,7 @@ export function LogoUploadInput({
             type="button"
             onClick={() => setMode('upload')}
             className={`px-2.5 py-1 rounded-md transition-colors ${
-              mode === 'upload' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+              mode === 'upload' ? 'bg-white text-brand-primary shadow-sm' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Upload File
@@ -115,7 +122,7 @@ export function LogoUploadInput({
             type="button"
             onClick={() => setMode('url')}
             className={`px-2.5 py-1 rounded-md transition-colors ${
-              mode === 'url' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+              mode === 'url' ? 'bg-white text-brand-primary shadow-sm' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Image URL
@@ -133,13 +140,13 @@ export function LogoUploadInput({
       {/* Main Upload / Input Card */}
       <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 hover:bg-slate-50 transition-colors">
         {/* Visual Preview Box */}
-        <div className="relative w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs group">
+        <div className="relative w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-sm group">
           {logoUrl && !imgError ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={logoUrl}
-                alt="Academy Logo Preview"
+                alt="Academy logo preview"
                 onError={() => setImgError(true)}
                 className="w-full h-full object-contain p-1"
               />
@@ -153,9 +160,9 @@ export function LogoUploadInput({
               </button>
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center text-slate-400">
+            <div className="flex flex-col items-center justify-center text-slate-500">
               <ImageIcon className="w-6 h-6" />
-              <span className="text-3xs font-medium uppercase mt-0.5">No Logo</span>
+              <span className="text-[10px] font-medium uppercase mt-0.5">No Logo</span>
             </div>
           )}
         </div>
@@ -167,7 +174,7 @@ export function LogoUploadInput({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                accept="image/png,image/jpeg,image/webp"
                 onChange={handleFileSelect}
                 disabled={uploading}
                 className="hidden"
@@ -176,7 +183,7 @@ export function LogoUploadInput({
               <div className="flex flex-wrap items-center gap-2">
                 <label
                   htmlFor={`logo-file-${inputName}`}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors shadow-2xs ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors shadow-sm ${
                     uploading
                       ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                       : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
@@ -184,12 +191,12 @@ export function LogoUploadInput({
                 >
                   {uploading ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-primary" />
                       Uploading Logo...
                     </>
                   ) : (
                     <>
-                      <UploadCloud className="w-3.5 h-3.5 text-blue-700" />
+                      <UploadCloud className="w-3.5 h-3.5 text-brand-primary" />
                       {logoUrl ? 'Change Logo Image' : 'Select Logo Image'}
                     </>
                   )}
@@ -206,27 +213,27 @@ export function LogoUploadInput({
                   </button>
                 )}
               </div>
-              <p className="text-2xs text-slate-500 mt-1">
-                PNG, JPG, WebP or SVG up to 3MB. Displayed across student portals and receipts.
+              <p className="text-2xs text-slate-600 mt-1">
+                PNG, JPG, or WebP up to 3MB. Displayed across student portals and receipts.
               </p>
             </div>
           ) : (
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
-                  <LinkIcon className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+                  <LinkIcon className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-500" />
                   <input
                     type="url"
                     value={urlInput}
                     onChange={(e) => setUrlInput(e.target.value)}
                     placeholder="https://example.com/logo.png"
-                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-500 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleApplyUrl}
-                  className="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg shadow-2xs"
+                  className="px-3 py-1.5 bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-semibold rounded-lg shadow-sm"
                 >
                   Apply
                 </button>
@@ -234,13 +241,13 @@ export function LogoUploadInput({
                   <button
                     type="button"
                     onClick={handleRemove}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50"
+                    className="p-1.5 text-slate-500 hover:text-rose-600 rounded-lg hover:bg-rose-50"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
-              <p className="text-2xs text-slate-500">
+              <p className="text-2xs text-slate-600">
                 Direct image link hosted on your website or CDN.
               </p>
             </div>

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAuthenticatedUser } from '@/lib/auth/session';
 import { assertAcademyAccess } from '@/lib/auth/rbac';
+import { generateSecureTempPassword } from '@/lib/utils/password';
 import { revalidatePath } from 'next/cache';
 import crypto from 'crypto';
 
@@ -81,9 +82,8 @@ export async function createTeacherAccount(formData: FormData): Promise<Onboardi
     };
   }
 
-  // Generate random one-time temporary password (12 chars with uppercase, lowercase, digits, symbol)
-  const randomPart = crypto.randomBytes(4).toString('hex').toUpperCase();
-  const tempPassword = `Tch@${randomPart}!`;
+  // Generate random one-time temporary password (14 chars with uppercase, lowercase, digits, symbol)
+  const tempPassword = generateSecureTempPassword();
 
   const { data: createdAuth, error: createAuthErr } = await adminClient.auth.admin.createUser({
     email,
@@ -167,9 +167,9 @@ export async function createTeacherAccount(formData: FormData): Promise<Onboardi
 }
 
 /**
- * Teacher action: Complete mandatory first-login password change before entering dashboard.
+ * Owner & Teacher action: Complete mandatory first-login password change before entering dashboard.
  */
-export async function completeTeacherFirstPasswordChange(
+export async function completeFirstPasswordChange(
   formData: FormData
 ): Promise<OnboardingResult> {
   const newPassword = formData.get('password')?.toString() || '';
@@ -205,34 +205,54 @@ export async function completeTeacherFirstPasswordChange(
     return { success: false, message: updateAuthErr.message };
   }
 
-  // Clear must_change_password flag on profiles
+  // Clear must_change_password flag on profiles & resolve role for destination redirect
+  let role: string | null = null;
   try {
     const adminClient = createAdminClient();
-    await adminClient
+    const { data: updatedProfile } = await adminClient
       .from('profiles')
       .update({
         must_change_password: false,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', authUser.id);
+      .eq('id', authUser.id)
+      .select('role')
+      .maybeSingle();
+    role = updatedProfile?.role || null;
   } catch {
-    await supabase
+    const { data: updatedProfile } = await supabase
       .from('profiles')
       .update({
         must_change_password: false,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', authUser.id);
+      .eq('id', authUser.id)
+      .select('role')
+      .maybeSingle();
+    role = updatedProfile?.role || null;
   }
 
+  const redirectUrl = role === 'owner' ? '/owner' : '/teacher';
+
+  revalidatePath('/owner', 'layout');
+  revalidatePath('/owner');
   revalidatePath('/teacher', 'layout');
   revalidatePath('/teacher');
 
   return {
     success: true,
-    message: 'Password updated successfully! Loading your teacher dashboard...',
-    redirectUrl: '/teacher',
+    message: 'Password updated successfully! Loading your dashboard...',
+    redirectUrl,
   };
+}
+
+/**
+ * Backwards-compatible alias for teacher first-login password change.
+ */
+export async function completeTeacherFirstPasswordChange(
+  formData: FormData
+): Promise<OnboardingResult> {
+  return completeFirstPasswordChange(formData);
 }
 
 /**

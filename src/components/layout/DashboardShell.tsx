@@ -155,7 +155,7 @@ export function DashboardShell({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={academyLogoUrl}
-              alt={academyName || 'Academy Logo'}
+              alt={academyName ? `${academyName} logo` : 'Academy logo'}
               className="w-9 h-9 rounded-xl object-contain bg-white p-0.5 shrink-0"
             />
           ) : (
@@ -190,7 +190,7 @@ export function DashboardShell({
 
       {/* Navigation List */}
       <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-1">
-        <div className="px-3 pb-2 text-[10px] font-medium uppercase tracking-wider text-white/50">
+        <div className="px-3 pb-2 text-[10px] font-medium uppercase tracking-wider text-white/75">
           Workspace Navigation
         </div>
         {navItems.map((item) => {
@@ -204,10 +204,10 @@ export function DashboardShell({
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
                 active
                   ? `${isAdmin ? 'bg-stripe-primary' : 'bg-brand-primary'} text-white font-medium shadow-stripe-1`
-                  : 'text-white/75 hover:text-white hover:bg-white/10 font-light'
+                  : 'text-white/90 hover:text-white hover:bg-white/10 font-light'
               }`}
             >
-              <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-white/60'}`} />
+              <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-white/80'}`} />
               <span className="truncate">{item.label}</span>
             </Link>
           );
@@ -232,7 +232,7 @@ export function DashboardShell({
           </div>
           <div className="min-w-0">
             <div className="text-sm font-medium text-white truncate">{userName}</div>
-            <div className="text-[11px] text-white/65 capitalize truncate">
+            <div className="text-[11px] text-white/80 capitalize truncate">
               {role.replace('_', ' ')}
             </div>
           </div>
@@ -262,7 +262,7 @@ export function DashboardShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-stripe-ink/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-stripe-ink/60 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
           <aside className="relative w-72 max-w-[85vw] h-full z-10 shadow-stripe-hero">

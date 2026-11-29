@@ -67,7 +67,7 @@ function TeacherInviteForm() {
         </p>
         <Link
           href="/login"
-          className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline"
+          className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-brand-primary hover:underline"
         >
           Return to Sign In
         </Link>
@@ -77,9 +77,9 @@ function TeacherInviteForm() {
 
   return (
     <div className="bg-white py-8 px-6 shadow-sm rounded-2xl border border-slate-200 sm:px-10">
-      <div className="mb-6 rounded-xl bg-blue-50 border border-blue-200 p-4 flex items-start gap-3">
-        <ShieldCheck className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
-        <div className="text-xs text-blue-900 leading-relaxed">
+      <div className="mb-6 rounded-xl bg-brand-primary-subtle border border-brand-primary-soft p-4 flex items-start gap-3">
+        <ShieldCheck className="w-5 h-5 text-brand-primary shrink-0 mt-0.5" />
+        <div className="text-xs text-slate-800 leading-relaxed">
           <strong>Official Teacher Onboarding:</strong> Set your credentials to accept this invitation. If you already have an EduTrack account with this email, your existing login will be securely linked to this academy.
         </div>
       </div>
@@ -106,8 +106,8 @@ function TeacherInviteForm() {
             <label htmlFor="password" className="block text-sm font-medium text-slate-700">
               Create / Confirm Account Password
             </label>
-            <div className="mt-1 relative rounded-lg shadow-2xs">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+            <div className="mt-1 relative rounded-lg shadow-sm">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                 <Lock className="h-5 w-5" />
               </div>
               <input
@@ -117,24 +117,24 @@ function TeacherInviteForm() {
                 required
                 minLength={8}
                 placeholder="••••••••"
-                className="block w-full pl-10 pr-10 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-sm"
+                className="block w-full pl-10 pr-10 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-transparent text-sm"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-700 transition-colors"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            <p className="mt-1 text-xs text-slate-500">Minimum 8 characters.</p>
+            <p className="mt-1 text-xs text-slate-600">Minimum 8 characters.</p>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 shadow-xs transition-colors disabled:opacity-50 mt-2"
+            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-primary shadow-sm transition-colors disabled:opacity-50 mt-2"
           >
             {loading ? 'Activating Workspace...' : 'Accept Invitation & Activate'}
             <ArrowRight className="w-4 h-4" />
@@ -159,7 +159,7 @@ export default function TeacherInvitePage() {
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <Link href="/" className="inline-flex items-center gap-2 mb-4">
-          <div className="w-12 h-12 rounded-2xl bg-blue-700 flex items-center justify-center text-white shadow-md">
+          <div className="w-12 h-12 rounded-2xl bg-brand-primary flex items-center justify-center text-white shadow-md">
             <GraduationCap className="w-7 h-7" />
           </div>
           <span className="text-2xl font-bold tracking-tight text-slate-900">EduTrack</span>

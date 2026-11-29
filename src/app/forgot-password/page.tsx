@@ -91,7 +91,7 @@ export default function ForgotPasswordPage() {
                   Registered Email Address
                 </label>
                 <div className="relative rounded-xl">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <Mail className="h-4 w-4" />
                   </div>
                   <input
@@ -100,7 +100,7 @@ export default function ForgotPasswordPage() {
                     type="email"
                     required
                     placeholder="name@example.com"
-                    className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
+                    className="block w-full pl-10 pr-3.5 py-2.5 bg-stripe-canvas-soft border border-stripe-hairline rounded-xl text-stripe-ink placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:bg-white text-sm transition-all"
                   />
                 </div>
               </div>

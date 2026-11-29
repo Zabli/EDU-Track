@@ -117,7 +117,7 @@ export function BrandingEditor({ academy }: Props) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-6">
+        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
           <div>
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Building2 className="w-5 h-5 text-brand-primary" />
@@ -280,7 +280,7 @@ export function BrandingEditor({ academy }: Props) {
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-2xs transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               {loading ? 'Saving Changes...' : 'Save Academy Branding'}
@@ -309,7 +309,7 @@ export function BrandingEditor({ academy }: Props) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={logoUrl}
-                      alt={academyName}
+                      alt={academyName ? `${academyName} logo` : 'Academy logo preview'}
                       className="w-full h-full object-contain p-0.5 bg-white/90 rounded-md"
                     />
                   ) : (
@@ -342,14 +342,14 @@ export function BrandingEditor({ academy }: Props) {
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    className="px-3 py-1.5 rounded-lg text-white font-semibold text-2xs shadow-2xs"
+                    className="px-3 py-1.5 rounded-lg text-white font-semibold text-2xs shadow-sm"
                     style={{ backgroundColor: primaryColor }}
                   >
                     Primary Button
                   </button>
                   <button
                     type="button"
-                    className="px-3 py-1.5 rounded-lg text-white font-semibold text-2xs shadow-2xs"
+                    className="px-3 py-1.5 rounded-lg text-white font-semibold text-2xs shadow-sm"
                     style={{ backgroundColor: secondaryColor }}
                   >
                     Secondary Action

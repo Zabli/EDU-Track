@@ -67,16 +67,16 @@ function LoginForm() {
         <div className="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
           <div className="text-sm text-emerald-800">
-            Registration successful! Please check your email inbox to verify your address before signing in.
+            Your student account is registered and active! You can sign in below using your email and password.
           </div>
         </div>
       )}
 
-      {notice === 'pending_approval' && (
+      {(notice === 'awaiting_approval' || notice === 'pending_approval') && (
         <div className="mb-6 rounded-xl bg-amber-50 border border-amber-200 p-4 flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="text-sm text-amber-800">
-            Account claim submitted. Because your email was unverified on record, access will be active once your Academy Principal approves your profile.
+            Your account claim is awaiting approval from your Academy Principal. Because your email was not already on file with the academy, sign-in will unlock once approved.
           </div>
         </div>
       )}
@@ -113,7 +113,7 @@ function LoginForm() {
               autoComplete="email"
               required
               placeholder="name@example.com"
-              className="block w-full pl-10 pr-3 py-2.5 min-h-[42px] border border-stripe-hairline-input rounded-md text-stripe-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:border-stripe-primary text-sm transition-shadow"
+              className="block w-full pl-10 pr-3 py-2.5 min-h-[42px] border border-stripe-hairline-input rounded-md text-stripe-ink placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:border-stripe-primary text-sm transition-shadow"
             />
           </div>
         </div>
@@ -141,7 +141,7 @@ function LoginForm() {
               autoComplete="current-password"
               required
               placeholder="••••••••"
-              className="block w-full pl-10 pr-10 py-2.5 min-h-[42px] border border-stripe-hairline-input rounded-md text-stripe-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:border-stripe-primary text-sm transition-shadow"
+              className="block w-full pl-10 pr-10 py-2.5 min-h-[42px] border border-stripe-hairline-input rounded-md text-stripe-ink placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-stripe-primary focus:border-stripe-primary text-sm transition-shadow"
             />
             <button
               type="button"

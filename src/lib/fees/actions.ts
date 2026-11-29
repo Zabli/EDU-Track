@@ -2,8 +2,23 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { getAuthenticatedUser } from '@/lib/auth/session';
-import { assertAcademyAccess, assertStudentSelfAccess, assertFeeAccess } from '@/lib/auth/rbac';
+import { assertAcademyAccess, assertStudentSelfAccess } from '@/lib/auth/rbac';
+import { calculateStudentMonthlyFee, resolveStudentClassDefaultFee } from '@/lib/fees/pricing';
 import { revalidatePath } from 'next/cache';
+import crypto from 'crypto';
+
+const VALID_PAYMENT_METHODS = new Set<PaymentMethod>([
+  'cash',
+  'jazzcash',
+  'easypaisa',
+  'bank_transfer',
+  'other',
+]);
+
+function generateReceiptNumber(): string {
+  const token = crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `REC-${Date.now().toString(36).toUpperCase()}-${token}`;
+}
 
 export interface FeeActionResult {
   success: boolean;
@@ -32,8 +47,8 @@ export async function generateMonthlyInvoices(formData: FormData): Promise<FeeAc
 
   const billingMonth = formData.get('billingMonth')?.toString().trim(); // YYYY-MM
   const dueDate = formData.get('dueDate')?.toString().trim(); // YYYY-MM-DD
-  const batchId = formData.get('batchId')?.toString() || null;
-  const defaultAmountStr = formData.get('defaultAmount')?.toString().trim() || '3000';
+  const batchId = formData.get('batchId')?.toString().trim() || null;
+  const defaultAmountStr = formData.get('defaultAmount')?.toString().trim() || '';
 
   if (!billingMonth || !/^\d{4}-\d{2}$/.test(billingMonth)) {
     return { success: false, message: 'Valid billing month in YYYY-MM format is required.' };
@@ -43,9 +58,12 @@ export async function generateMonthlyInvoices(formData: FormData): Promise<FeeAc
     return { success: false, message: 'Valid due date in YYYY-MM-DD format is required.' };
   }
 
-  const defaultAmount = parseFloat(defaultAmountStr);
-  if (isNaN(defaultAmount) || defaultAmount <= 0) {
-    return { success: false, message: 'Default fee amount must be a positive number.' };
+  let fallbackAmount = 0;
+  if (defaultAmountStr !== '') {
+    fallbackAmount = parseFloat(defaultAmountStr);
+    if (!Number.isFinite(fallbackAmount) || fallbackAmount <= 0) {
+      return { success: false, message: 'Fallback fee amount must be a positive number.' };
+    }
   }
 
   const supabase = createClient();
@@ -53,18 +71,24 @@ export async function generateMonthlyInvoices(formData: FormData): Promise<FeeAc
   // Fetch active students in academy (or specific batch)
   let studentQuery = supabase
     .from('students')
-    .select('id, full_name, academy_id')
+    .select('id, name, class_name, academy_id, fee_adjustment')
     .eq('academy_id', academyId)
     .eq('status', 'active');
 
   if (batchId) {
-    const { data: batchLinks } = await supabase
-      .from('student_batches')
+    const { data: batchLinks, error: batchLinkErr } = await supabase
+      .from('batch_students')
       .select('student_id')
-      .eq('batch_id', batchId);
+      .eq('batch_id', batchId)
+      .is('left_at', null);
+
+    if (batchLinkErr) {
+      return { success: false, message: `Failed to load batch students: ${batchLinkErr.message}` };
+    }
+
     const studentIds = (batchLinks || []).map((b) => b.student_id);
     if (studentIds.length === 0) {
-      return { success: false, message: 'No active students found in this batch.' };
+      return { success: false, message: 'No active students found in this class.' };
     }
     studentQuery = studentQuery.in('id', studentIds);
   }
@@ -75,20 +99,56 @@ export async function generateMonthlyInvoices(formData: FormData): Promise<FeeAc
     return { success: false, message: 'No active students found to invoice.' };
   }
 
-  // Fetch fee plans for these students
   const studentIds = students.map((s) => s.id);
-  const { data: feePlans } = await supabase
-    .from('fee_plans')
-    .select('student_id, amount')
-    .in('student_id', studentIds)
-    .eq('active', true);
 
-  const planMap = new Map((feePlans || []).map((p) => [p.student_id, Number(p.amount)]));
+  // Fetch active classes (with default_monthly_fee) and active batch_students enrollments
+  const [{ data: batches, error: batchesErr }, { data: activeBatchLinks, error: linksErr }] =
+    await Promise.all([
+      supabase
+        .from('batches')
+        .select('id, class_name, default_monthly_fee')
+        .eq('academy_id', academyId)
+        .eq('status', 'active'),
+      supabase
+        .from('batch_students')
+        .select('student_id, batch_id')
+        .in('student_id', studentIds)
+        .is('left_at', null),
+    ]);
 
-  // Build invoices array
-  const invoicePayloads = students.map((student) => {
-    const planAmount = planMap.get(student.id);
-    const amountDue = planAmount && planAmount > 0 ? planAmount : defaultAmount;
+  if (batchesErr) {
+    return { success: false, message: `Failed to load class fees: ${batchesErr.message}` };
+  }
+  if (linksErr) {
+    return { success: false, message: `Failed to load class enrollments: ${linksErr.message}` };
+  }
+
+  // Ensure a fallback fee exists if any student's class has no default_monthly_fee
+  const resolvedFees = students.map((student) => {
+    const classDefaultFee = resolveStudentClassDefaultFee(
+      student,
+      batches || [],
+      activeBatchLinks || [],
+      batchId
+    );
+    return { student, classDefaultFee };
+  });
+
+  const needsFallback = resolvedFees.some((entry) => entry.classDefaultFee === null);
+  if (needsFallback && fallbackAmount <= 0) {
+    return {
+      success: false,
+      message: 'Please provide a positive fallback fee amount for classes without a default fee.',
+    };
+  }
+
+  // Build invoices array using class default + student adjustment (falling back only if no class default)
+  const invoicePayloads = resolvedFees.map(({ student, classDefaultFee }) => {
+    const amountDue = calculateStudentMonthlyFee(
+      classDefaultFee,
+      student.fee_adjustment,
+      fallbackAmount
+    );
     return {
       student_id: student.id,
       billing_month: billingMonth,
@@ -109,6 +169,7 @@ export async function generateMonthlyInvoices(formData: FormData): Promise<FeeAc
   }
 
   revalidatePath('/owner/fees');
+  revalidatePath('/student/fees');
   return {
     success: true,
     message: `Generated monthly invoices for ${invoicePayloads.length} students for ${billingMonth}.`,
@@ -150,7 +211,7 @@ export async function submitPaymentProof(formData: FormData): Promise<FeeActionR
   // Verify student identity & linked user
   const { data: student, error: studentErr } = await supabase
     .from('students')
-    .select('id, full_name, academy_id, linked_user_id')
+    .select('id, name, academy_id, linked_user_id')
     .eq('id', studentId)
     .single();
 
@@ -182,14 +243,14 @@ export async function submitPaymentProof(formData: FormData): Promise<FeeActionR
 
   // Insert payment record with pending status
   const idempotencyKey = `tx-${student.id}-${invoice.id}-${transactionRef}-${Date.now()}`;
-  const receiptNumber = `REC-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+  const receiptNumber = generateReceiptNumber();
 
   const { data: payment, error: payErr } = await supabase
     .from('payments')
     .insert({
       invoice_id: invoice.id,
       student_id: student.id,
-      student_name: student.full_name,
+      student_name: student.name,
       amount,
       method,
       transaction_ref: transactionRef,
@@ -365,7 +426,7 @@ export async function getStudentFeeLedger(studentId: string) {
 
   const { data: student, error: sErr } = await supabase
     .from('students')
-    .select('id, full_name, roll_no, linked_user_id')
+    .select('id, name, class_name, linked_user_id')
     .eq('id', studentId)
     .single();
 
@@ -412,24 +473,228 @@ export async function getStudentFeeLedger(studentId: string) {
 }
 
 /**
+ * Academy Owner records a manual payment (cash, JazzCash, Easypaisa, bank transfer, or other)
+ * directly against an unpaid or partial invoice in their own academy.
+ * Saves immediately as 'verified' with a receipt number, updates invoice amount_paid & status,
+ * and logs an entry in audit_logs.
+ */
+export async function recordManualPayment(formData: FormData): Promise<FeeActionResult> {
+  const user = await getAuthenticatedUser();
+  if (!user || user.accountStatus !== 'active' || user.role !== 'owner' || !user.academyId) {
+    return {
+      success: false,
+      message: 'Unauthorized: Only an active academy owner can record manual payments.',
+    };
+  }
+
+  const invoiceId = formData.get('invoiceId')?.toString().trim();
+  const amountStr = formData.get('amount')?.toString().trim();
+  const method = (formData.get('method')?.toString().trim() || '') as PaymentMethod;
+  const paymentDate = formData.get('paymentDate')?.toString().trim();
+  const notes = formData.get('notes')?.toString().trim() || null;
+
+  if (!invoiceId || !amountStr || !method || !paymentDate) {
+    return {
+      success: false,
+      message: 'Invoice, payment amount, payment method, and date are all required.',
+    };
+  }
+
+  if (!VALID_PAYMENT_METHODS.has(method)) {
+    return {
+      success: false,
+      message: 'Invalid payment method. Choose cash, JazzCash, Easypaisa, bank transfer, or other.',
+    };
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)) {
+    return { success: false, message: 'Valid payment date in YYYY-MM-DD format is required.' };
+  }
+
+  const amount = Number(amountStr);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { success: false, message: 'Payment amount must be greater than zero.' };
+  }
+  const normalizedAmount = Number(amount.toFixed(2));
+
+  const supabase = createClient();
+
+  // Fetch invoice and ensure the student belongs strictly to this owner's academy
+  const { data: invoice, error: invErr } = await supabase
+    .from('fee_invoices')
+    .select(`
+      id,
+      student_id,
+      billing_month,
+      amount_due,
+      amount_paid,
+      due_date,
+      status,
+      students!inner (
+        id,
+        name,
+        academy_id
+      )
+    `)
+    .eq('id', invoiceId)
+    .single();
+
+  if (invErr || !invoice) {
+    return { success: false, message: 'Target invoice not found.' };
+  }
+
+  const student = Array.isArray((invoice as any).students)
+    ? (invoice as any).students[0]
+    : (invoice as any).students;
+
+  if (!student || student.academy_id !== user.academyId) {
+    return {
+      success: false,
+      message: 'Cross-academy access denied. You can only record payments for your own academy.',
+    };
+  }
+
+  const amountDue = Number(invoice.amount_due || 0);
+  const currentlyPaid = Number(invoice.amount_paid || 0);
+  const remaining = Number(Math.max(0, amountDue - currentlyPaid).toFixed(2));
+
+  if (invoice.status === 'paid' || remaining <= 0) {
+    return { success: false, message: 'This invoice is already fully paid.' };
+  }
+
+  if (Math.round(normalizedAmount * 100) > Math.round(remaining * 100)) {
+    return {
+      success: false,
+      message: `Payment amount (₨ ${normalizedAmount.toLocaleString()}) cannot exceed the remaining balance owed (₨ ${remaining.toLocaleString()}).`,
+    };
+  }
+
+  const receiptNumber = generateReceiptNumber();
+  const idempotencyKey = `manual-${invoice.id}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  const nowIso = new Date().toISOString();
+
+  // 1. Insert verified manual payment
+  const { data: payment, error: payErr } = await supabase
+    .from('payments')
+    .insert({
+      invoice_id: invoice.id,
+      student_id: student.id,
+      student_name: student.name,
+      amount: normalizedAmount,
+      method,
+      transaction_ref: `MANUAL-${paymentDate}`,
+      verification_status: 'verified',
+      verified_by: user.userId,
+      verified_at: nowIso,
+      recorded_by: user.userId,
+      receipt_number: receiptNumber,
+      notes: notes ? `[${paymentDate}] ${notes}` : `Manual payment recorded on ${paymentDate}`,
+      payment_type: 'payment',
+      idempotency_key: idempotencyKey,
+    })
+    .select('id, receipt_number')
+    .single();
+
+  if (payErr || !payment) {
+    return { success: false, message: payErr?.message || 'Failed to save manual payment.' };
+  }
+
+  // 2. Update invoice amount_paid and status
+  const newAmountPaid = Number((currentlyPaid + normalizedAmount).toFixed(2));
+  const newStatus: InvoiceStatus = newAmountPaid >= amountDue ? 'paid' : 'partial';
+
+  const { error: invUpdateErr } = await supabase
+    .from('fee_invoices')
+    .update({
+      amount_paid: newAmountPaid,
+      status: newStatus,
+      updated_at: nowIso,
+    })
+    .eq('id', invoice.id);
+
+  if (invUpdateErr) {
+    return {
+      success: false,
+      message: `Payment saved (${receiptNumber}), but failed to update invoice: ${invUpdateErr.message}`,
+    };
+  }
+
+  // 3. Record audit log entry
+  const { error: auditErr } = await supabase.from('audit_logs').insert({
+    actor_id: user.userId,
+    action: 'fee.manual_payment_recorded',
+    record_id: payment.id,
+    table_name: 'payments',
+    details: JSON.stringify({
+      academy_id: user.academyId,
+      invoice_id: invoice.id,
+      student_id: student.id,
+      student_name: student.name,
+      billing_month: invoice.billing_month,
+      amount: normalizedAmount,
+      method,
+      payment_date: paymentDate,
+      receipt_number: receiptNumber,
+      invoice_status: newStatus,
+      notes,
+    }),
+  });
+
+  if (auditErr) {
+    return {
+      success: false,
+      message: `Payment recorded (${receiptNumber}), but audit logging failed: ${auditErr.message}`,
+    };
+  }
+
+  revalidatePath('/owner/fees');
+  revalidatePath('/student/fees');
+
+  return {
+    success: true,
+    message: `Payment of ₨ ${normalizedAmount.toLocaleString()} recorded (${receiptNumber}). Invoice marked as ${newStatus}.`,
+    data: {
+      paymentId: payment.id,
+      receiptNumber,
+      amountPaid: newAmountPaid,
+      status: newStatus,
+    },
+  };
+}
+
+/**
  * Fetch academy-wide fee management data for Principal / Owner.
  */
 export async function getAcademyFeeManagementData(academyId: string) {
   const user = await getAuthenticatedUser();
   if (!user || user.accountStatus !== 'active') {
-    return { success: false, message: 'Unauthorized.', summary: null, invoices: [], pendingPayments: [] };
+    return {
+      success: false,
+      message: 'Unauthorized.',
+      summary: null,
+      invoices: [],
+      pendingPayments: [],
+      batches: [],
+    };
   }
 
   try {
     assertAcademyAccess(user, academyId);
   } catch (err: any) {
-    return { success: false, message: err.message, summary: null, invoices: [], pendingPayments: [] };
+    return {
+      success: false,
+      message: err.message,
+      summary: null,
+      invoices: [],
+      pendingPayments: [],
+      batches: [],
+    };
   }
 
   const supabase = createClient();
 
-  // Fetch pending verification payments
-  const { data: pendingPayments } = await supabase
+  // Fetch pending verification payments scoped to this academy
+  const { data: pendingPaymentsRaw } = await supabase
     .from('payments')
     .select(`
       id,
@@ -444,20 +709,22 @@ export async function getAcademyFeeManagementData(academyId: string) {
       receipt_number,
       notes,
       created_at,
-      fee_invoices (
+      fee_invoices!inner (
         billing_month,
         amount_due,
-        students (
-          full_name,
-          roll_no
+        students!inner (
+          name,
+          class_name,
+          academy_id
         )
       )
     `)
     .eq('verification_status', 'pending')
+    .eq('fee_invoices.students.academy_id', academyId)
     .order('created_at', { ascending: false });
 
   // Fetch all invoices for students in this academy
-  const { data: invoices } = await supabase
+  const { data: invoicesRaw } = await supabase
     .from('fee_invoices')
     .select(`
       id,
@@ -468,17 +735,60 @@ export async function getAcademyFeeManagementData(academyId: string) {
       due_date,
       status,
       created_at,
-      students (
+      students!inner (
         id,
-        full_name,
-        roll_no,
-        guardian_phone
+        name,
+        class_name,
+        parent_phone,
+        academy_id
       )
     `)
+    .eq('students.academy_id', academyId)
     .order('created_at', { ascending: false });
 
-  const totalBilled = (invoices || []).reduce((acc: number, i: any) => acc + Number(i.amount_due), 0);
-  const totalCollected = (invoices || []).reduce((acc: number, i: any) => acc + Number(i.amount_paid), 0);
+  const { data: batches } = await supabase
+    .from('batches')
+    .select('id, name, class_name, default_monthly_fee')
+    .eq('academy_id', academyId)
+    .eq('status', 'active')
+    .order('class_name', { ascending: true });
+
+  const pendingPayments = (pendingPaymentsRaw || []).map((pay: any) => {
+    const inv = Array.isArray(pay.fee_invoices) ? pay.fee_invoices[0] : pay.fee_invoices;
+    const stu = inv ? (Array.isArray(inv.students) ? inv.students[0] : inv.students) : null;
+    return {
+      ...pay,
+      fee_invoices: inv
+        ? {
+            ...inv,
+            students: stu
+              ? {
+                  full_name: stu.name,
+                  roll_no: stu.class_name || '—',
+                }
+              : null,
+          }
+        : null,
+    };
+  });
+
+  const invoices = (invoicesRaw || []).map((inv: any) => {
+    const stu = Array.isArray(inv.students) ? inv.students[0] : inv.students;
+    return {
+      ...inv,
+      students: stu
+        ? {
+            id: stu.id,
+            full_name: stu.name,
+            roll_no: stu.class_name || '—',
+            guardian_phone: stu.parent_phone || null,
+          }
+        : null,
+    };
+  });
+
+  const totalBilled = invoices.reduce((acc: number, i: any) => acc + Number(i.amount_due), 0);
+  const totalCollected = invoices.reduce((acc: number, i: any) => acc + Number(i.amount_paid), 0);
   const totalOutstanding = Math.max(0, totalBilled - totalCollected);
   const collectionRate = totalBilled > 0 ? Math.round((totalCollected / totalBilled) * 100) : 100;
 
@@ -489,9 +799,10 @@ export async function getAcademyFeeManagementData(academyId: string) {
       totalCollected,
       totalOutstanding,
       collectionRate,
-      pendingCount: (pendingPayments || []).length,
+      pendingCount: pendingPayments.length,
     },
-    invoices: invoices || [],
-    pendingPayments: pendingPayments || [],
+    invoices,
+    pendingPayments,
+    batches: batches || [],
   };
 }

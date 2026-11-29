@@ -1,23 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {
+  GENERIC_CLAIM_MISMATCH_MESSAGE,
+  checkAndRecordClaimAttempt,
+  findMatchingStudentRecord,
+  normalizeAcademyCode,
+  normalizeGuardianPhone,
+  normalizeStudentName,
+} from '../../src/lib/auth/studentClaim.ts';
 
-const GENERIC_PRIVACY_RESPONSE =
-  'If these details match an eligible record, instructions will be sent or the academy will review the request.';
-
-function mockProcessStudentClaimLookup(academyCode, cnic, existingRecords) {
-  // Check academy existence
-  const academy = existingRecords.academies[academyCode];
+function mockProcessStudentClaimLookup(academyCode, studentName, guardianPhone, existingRecords) {
+  const academy = existingRecords.academies[normalizeAcademyCode(academyCode)];
   if (!academy || academy.status !== 'active') {
-    return { success: false, message: GENERIC_PRIVACY_RESPONSE };
+    return { success: false, message: GENERIC_CLAIM_MISMATCH_MESSAGE };
   }
 
-  // Check student existence
-  const student = existingRecords.students.find(
-    (s) => s.academy_id === academy.id && s.cnic === cnic && s.status === 'active'
-  );
+  const academyStudents = existingRecords.students.filter((s) => s.academy_id === academy.id);
+  const student = findMatchingStudentRecord(academyStudents, studentName, guardianPhone);
 
   if (!student) {
-    return { success: false, message: GENERIC_PRIVACY_RESPONSE };
+    return { success: false, message: GENERIC_CLAIM_MISMATCH_MESSAGE };
   }
 
   return { success: true, studentId: student.id, studentName: student.name };
@@ -30,31 +32,59 @@ test('Student Claim & Recovery Privacy Invariants', async (t) => {
       'SUS-111111': { id: 'acad-2', name: 'Suspended Academy', status: 'suspended' },
     },
     students: [
-      { id: 's-1', academy_id: 'acad-1', cnic: '4210111111111', name: 'Ali Ahmed', status: 'active' },
+      {
+        id: 's-1',
+        academy_id: 'acad-1',
+        name: 'Ali Ahmed',
+        parent_phone: '0300-1234567',
+        email: 'ali@example.com',
+        is_verified: false,
+        status: 'active',
+        linked_user_id: null,
+      },
     ],
   };
 
   await t.test('returns identical generic privacy response for non-existent academy code', () => {
-    const res = mockProcessStudentClaimLookup('NON-EXISTENT', '4210111111111', existingRecords);
+    const res = mockProcessStudentClaimLookup('NON-EXISTENT', 'Ali Ahmed', '03001234567', existingRecords);
     assert.equal(res.success, false);
-    assert.equal(res.message, GENERIC_PRIVACY_RESPONSE);
+    assert.equal(res.message, GENERIC_CLAIM_MISMATCH_MESSAGE);
   });
 
-  await t.test('returns identical generic privacy response for non-existent CNIC', () => {
-    const res = mockProcessStudentClaimLookup('BTA-7K4M9Q', '9999999999999', existingRecords);
+  await t.test('returns identical generic privacy response for non-matching name or guardian phone', () => {
+    const res = mockProcessStudentClaimLookup('BTA-7K4M9Q', 'Ali Ahmed', '03999999999', existingRecords);
     assert.equal(res.success, false);
-    assert.equal(res.message, GENERIC_PRIVACY_RESPONSE);
+    assert.equal(res.message, GENERIC_CLAIM_MISMATCH_MESSAGE);
   });
 
   await t.test('returns identical generic privacy response for suspended academy', () => {
-    const res = mockProcessStudentClaimLookup('SUS-111111', '4210111111111', existingRecords);
+    const res = mockProcessStudentClaimLookup('SUS-111111', 'Ali Ahmed', '03001234567', existingRecords);
     assert.equal(res.success, false);
-    assert.equal(res.message, GENERIC_PRIVACY_RESPONSE);
+    assert.equal(res.message, GENERIC_CLAIM_MISMATCH_MESSAGE);
   });
 
-  await t.test('successfully finds match when valid code and CNIC match existing active record', () => {
-    const res = mockProcessStudentClaimLookup('BTA-7K4M9Q', '4210111111111', existingRecords);
+  await t.test('matches ignoring case, extra spaces, and phone punctuation or +92 prefix', () => {
+    assert.equal(normalizeStudentName('  aLI   aHMED '), 'ali ahmed');
+    assert.equal(normalizeGuardianPhone('+92 300 123-4567'), '03001234567');
+
+    const res = mockProcessStudentClaimLookup(
+      ' bta-7k4m9q ',
+      '  ali   AHMED ',
+      '+92 300 123 4567',
+      existingRecords
+    );
     assert.equal(res.success, true);
     assert.equal(res.studentId, 's-1');
+  });
+
+  await t.test('rate limiter blocks repeated attempts after limit is reached', () => {
+    const store = new Map();
+    const now = 1_000_000;
+    for (let i = 0; i < 5; i++) {
+      assert.equal(checkAndRecordClaimAttempt('1.2.3.4:BTA-7K4M9Q', now + i * 1000, 5, 900_000, store).allowed, true);
+    }
+    const blocked = checkAndRecordClaimAttempt('1.2.3.4:BTA-7K4M9Q', now + 6000, 5, 900_000, store);
+    assert.equal(blocked.allowed, false);
+    assert.ok(blocked.retryAfterSeconds && blocked.retryAfterSeconds > 0);
   });
 });

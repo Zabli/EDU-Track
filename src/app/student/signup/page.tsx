@@ -8,12 +8,12 @@ import {
   ShieldCheck,
   Mail,
   Lock,
-  KeyRound,
+  User,
+  Phone,
   AlertCircle,
   ArrowRight,
   ArrowLeft,
   Building2,
-  CheckCircle2,
   Eye,
   EyeOff,
 } from 'lucide-react';
@@ -94,7 +94,7 @@ export default function StudentSignUpPage() {
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
               <div className="text-xs text-blue-900 leading-relaxed font-medium">
-                <strong>One-Time Setup:</strong> Select your registered academy and match your CNIC/B-Form. Once registered, you will <strong>never need to select your academy or enter this code again</strong>—simply sign in directly!
+                <strong>One-Time Setup:</strong> Select your academy and match your full name and guardian phone number recorded during enrollment. If your email matches your academy record, you will go straight to your portal.
               </div>
             </div>
           </div>
@@ -112,12 +112,12 @@ export default function StudentSignUpPage() {
               <label htmlFor="academySelect" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
                 Step 1: Choose Your Academy
               </label>
-              <div className="relative rounded-lg shadow-2xs">
+              <div className="relative rounded-lg shadow-sm">
                 <select
                   id="academySelect"
                   value={selectedCode}
                   onChange={(e) => setSelectedCode(e.target.value)}
-                  className="block w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-600 text-sm"
+                  className="block w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm"
                 >
                   <option value="">
                     {loadingAcademies
@@ -141,8 +141,8 @@ export default function StudentSignUpPage() {
               <label htmlFor="academyCode" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
                 Academy Code
               </label>
-              <div className="relative rounded-lg shadow-2xs">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <div className="relative rounded-lg shadow-sm">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                   <Building2 className="h-4 w-4" />
                 </div>
                 <input
@@ -154,30 +154,52 @@ export default function StudentSignUpPage() {
                   onChange={(e) => setSelectedCode(e.target.value.toUpperCase())}
                   placeholder="e.g. BA, BS, or custom code"
                   maxLength={12}
-                  className="block w-full pl-9 pr-3 py-2.5 uppercase tracking-wider font-mono font-bold border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-600 focus:border-transparent text-sm"
+                  className="block w-full pl-9 pr-3 py-2.5 uppercase tracking-wider font-mono font-bold border border-slate-300 rounded-lg text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-sm"
                 />
               </div>
             </div>
 
-            {/* CNIC */}
+            {/* Student Full Name */}
             <div>
-              <label htmlFor="cnic" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Step 2: CNIC or B-Form (Numbers only)
+              <label htmlFor="studentName" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                Step 2: Student Full Name
               </label>
-              <div className="relative rounded-lg shadow-2xs">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <KeyRound className="h-4 w-4" />
+              <div className="relative rounded-lg shadow-sm">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <User className="h-4 w-4" />
                 </div>
                 <input
-                  id="cnic"
-                  name="cnic"
+                  id="studentName"
+                  name="studentName"
                   type="text"
                   required
-                  placeholder="4210112345671"
-                  maxLength={15}
-                  className="block w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-600 focus:border-transparent text-sm"
+                  placeholder="e.g. Ali Raza"
+                  className="block w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-sm"
                 />
               </div>
+            </div>
+
+            {/* Guardian Phone Number */}
+            <div>
+              <label htmlFor="guardianPhone" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                Guardian Phone Number
+              </label>
+              <div className="relative rounded-lg shadow-sm">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <Phone className="h-4 w-4" />
+                </div>
+                <input
+                  id="guardianPhone"
+                  name="guardianPhone"
+                  type="tel"
+                  required
+                  placeholder="0300-1234567"
+                  className="block w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-sm"
+                />
+              </div>
+              <p className="mt-1 text-2xs text-slate-600">
+                Enter the guardian mobile number provided to your academy during enrollment.
+              </p>
             </div>
 
             {/* Email */}
@@ -185,8 +207,8 @@ export default function StudentSignUpPage() {
               <label htmlFor="email" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
                 Step 3: Your Email Address
               </label>
-              <div className="relative rounded-lg shadow-2xs">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <div className="relative rounded-lg shadow-sm">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                   <Mail className="h-4 w-4" />
                 </div>
                 <input
@@ -195,7 +217,7 @@ export default function StudentSignUpPage() {
                   type="email"
                   required
                   placeholder="student@example.com"
-                  className="block w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-600 focus:border-transparent text-sm"
+                  className="block w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-sm"
                 />
               </div>
             </div>
@@ -205,8 +227,8 @@ export default function StudentSignUpPage() {
               <label htmlFor="password" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
                 Create Strong Password
               </label>
-              <div className="relative rounded-lg shadow-2xs">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <div className="relative rounded-lg shadow-sm">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                   <Lock className="h-4 w-4" />
                 </div>
                 <input
@@ -216,24 +238,24 @@ export default function StudentSignUpPage() {
                   required
                   minLength={8}
                   placeholder="••••••••"
-                  className="block w-full pl-9 pr-10 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-sm"
+                  className="block w-full pl-9 pr-10 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-700 transition-colors"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              <p className="mt-1 text-2xs text-slate-500">Minimum 8 characters.</p>
+              <p className="mt-1 text-2xs text-slate-600">Minimum 8 characters.</p>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 shadow-xs transition-colors disabled:opacity-50 mt-3"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 shadow-sm transition-colors disabled:opacity-50 mt-3"
             >
               {loading ? 'Verifying Identity...' : 'Link & Claim Account'}
               <ArrowRight className="w-4 h-4" />

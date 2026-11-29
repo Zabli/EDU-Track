@@ -23,13 +23,24 @@ export default async function OwnerStudentsPage() {
     .eq('academy_id', academyId)
     .order('name', { ascending: true });
 
-  // Fetch batches for initial assignment dropdown
+  // Fetch batches for initial assignment dropdown and class default fees
   const { data: batches } = await supabase
     .from('batches')
-    .select('id, name, class_name')
+    .select('id, name, class_name, default_monthly_fee')
     .eq('academy_id', academyId)
     .eq('status', 'active')
     .order('name', { ascending: true });
+
+  // Fetch active batch_students links for fee calculation
+  const studentIds = (students || []).map((s) => s.id);
+  const { data: batchLinks } =
+    studentIds.length > 0
+      ? await supabase
+          .from('batch_students')
+          .select('student_id, batch_id')
+          .in('student_id', studentIds)
+          .is('left_at', null)
+      : { data: [] };
 
   const isAcademyOwner = user.role === 'owner' && user.academyId === academyId;
 
@@ -64,6 +75,7 @@ export default async function OwnerStudentsPage() {
           academyId={academyId}
           students={students || []}
           batches={batches || []}
+          batchLinks={batchLinks || []}
           canPermanentDelete={isAcademyOwner}
         />
       </main>
