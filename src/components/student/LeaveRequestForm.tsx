@@ -75,7 +75,7 @@ export function LeaveRequestForm({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Submit Leave Application Form */}
-      <div className="lg:col-span-1 bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <div className="lg:col-span-1 bg-white rounded-lg border border-slate-200 p-6">
         <h2 className="text-lg font-bold text-slate-900 mb-1 flex items-center gap-2">
           <CalendarDays className="w-5 h-5 text-emerald-600" />
           Apply for Leave
@@ -159,7 +159,7 @@ export function LeaveRequestForm({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white shadow hover:bg-emerald-700 transition disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-700 bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 transition disabled:opacity-50"
           >
             <Send className="w-4 h-4" />
             {submitting ? 'Submitting...' : 'Submit Leave Request'}
@@ -168,7 +168,7 @@ export function LeaveRequestForm({
       </div>
 
       {/* History of Leave Requests */}
-      <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <div className="lg:col-span-2 bg-white rounded-lg border border-slate-200 p-6">
         <h2 className="text-lg font-bold text-slate-900 mb-1 flex items-center gap-2">
           <Clock className="w-5 h-5 text-emerald-600" />
           Leave History & Review Status
@@ -178,7 +178,7 @@ export function LeaveRequestForm({
         </p>
 
         {existingRequests.length === 0 ? (
-          <div className="text-center py-12 text-slate-400 text-sm">
+          <div className="text-center py-12 text-slate-500 text-sm">
             You have not submitted any leave applications yet.
           </div>
         ) : (
@@ -186,7 +186,7 @@ export function LeaveRequestForm({
             {existingRequests.map((req) => (
               <div
                 key={req.id}
-                className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition"
+                className="p-4 rounded-lg border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
@@ -194,12 +194,12 @@ export function LeaveRequestForm({
                       {req.startDate} to {req.endDate}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-semibold capitalize ${
                         req.status === 'approved'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                           : req.status === 'rejected'
-                          ? 'bg-rose-100 text-rose-800'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'bg-rose-50 border-rose-200 text-rose-800'
+                          : 'bg-amber-50 border-amber-200 text-amber-800'
                       }`}
                     >
                       {req.status === 'approved' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}

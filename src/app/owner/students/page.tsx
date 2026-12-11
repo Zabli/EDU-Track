@@ -16,12 +16,30 @@ export default async function OwnerStudentsPage() {
   const academyId = user.academyId!;
   const supabase = createClient();
 
-  // Fetch students for this academy
-  const { data: students } = await supabase
+  // Fetch students for this academy (without exposing cnic column)
+  const { data: studentsRaw } = await supabase
     .from('students')
-    .select('*')
+    .select(
+      'id, name, class_name, email, parent_name, parent_phone, parent_phone2, student_phone, documents_status, status, is_verified, linked_user_id, enrollment_date, fee_adjustment, fee_adjustment_reason'
+    )
     .eq('academy_id', academyId)
     .order('name', { ascending: true });
+
+  // Fetch private B-form / CNIC records (owner-only RLS table)
+  const { data: privateRecords } = await supabase
+    .from('student_private_records')
+    .select('student_id, bform_cnic')
+    .eq('academy_id', academyId);
+
+  const privateCnicMap = new Map<string, string>();
+  for (const row of privateRecords || []) {
+    if (row.bform_cnic) privateCnicMap.set(row.student_id, row.bform_cnic);
+  }
+
+  const students = (studentsRaw || []).map((s: any) => ({
+    ...s,
+    bform_cnic: privateCnicMap.get(s.id) || null,
+  }));
 
   // Fetch batches for initial assignment dropdown and class default fees
   const { data: batches } = await supabase

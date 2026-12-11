@@ -59,7 +59,7 @@ export function AcademyReportsView({
   return (
     <div className="space-y-6 print:m-0 print:p-0">
       {/* Header and Print Control */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+      <div className="bg-white rounded-lg border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-brand-primary" />
@@ -73,7 +73,7 @@ export function AcademyReportsView({
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 transition shadow-sm"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-slate-800 bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 transition"
         >
           <Printer className="w-4 h-4" />
           Print / Export Report
@@ -83,7 +83,7 @@ export function AcademyReportsView({
       {/* Top 4 Critical KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Attendance Rate */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-5">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-semibold uppercase">Student Attendance</span>
             <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -95,7 +95,7 @@ export function AcademyReportsView({
         </div>
 
         {/* Academic Performance */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-5">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-semibold uppercase">Average Test Score</span>
             <GraduationCap className="w-5 h-5 text-brand-primary" />
@@ -109,7 +109,7 @@ export function AcademyReportsView({
         </div>
 
         {/* Fee Collection Rate */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-5">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-semibold uppercase">Fee Collection Rate</span>
             <DollarSign className="w-5 h-5 text-indigo-600" />
@@ -123,7 +123,7 @@ export function AcademyReportsView({
         </div>
 
         {/* Faculty Workload */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-5">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-semibold uppercase">Lecture Delivery</span>
             <Award className="w-5 h-5 text-amber-600" />
@@ -140,7 +140,7 @@ export function AcademyReportsView({
       {/* Two-Column Analytics: Academic Grade Distribution & Financial Operations */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Grade Distribution */}
-        <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-6">
           <h3 className="font-bold text-slate-900 text-sm mb-1 flex items-center gap-2">
             <GraduationCap className="w-4 h-4 text-brand-primary" />
             Academic Grade Distribution
@@ -158,9 +158,9 @@ export function AcademyReportsView({
                   <span className="w-8 font-bold font-mono text-xs text-slate-700">
                     {grade}
                   </span>
-                  <div className="flex-1 bg-slate-100 rounded-full h-3 overflow-hidden">
+                  <div className="flex-1 bg-slate-100 rounded-md h-3 overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${
+                      className={`h-full rounded-md ${
                         grade === 'A*'
                           ? 'bg-purple-600'
                           : grade === 'A'
@@ -186,7 +186,7 @@ export function AcademyReportsView({
         </div>
 
         {/* Financial Reconciliation Summary */}
-        <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-6">
           <h3 className="font-bold text-slate-900 text-sm mb-1 flex items-center gap-2">
             <Receipt className="w-4 h-4 text-emerald-700" />
             Financial Operations Reconciliation
@@ -234,8 +234,8 @@ export function AcademyReportsView({
       </div>
 
       {/* Batch Operations Roster */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-brand-primary" />
             Class & Batch Operations Roster ({batches.length} Batches)
@@ -250,42 +250,70 @@ export function AcademyReportsView({
             No batches configured yet.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-600">
-              <thead className="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200">
-                <tr>
-                  <th className="px-5 py-3">Batch Name</th>
-                  <th className="px-5 py-3">Class Level</th>
-                  <th className="px-5 py-3">Subject</th>
-                  <th className="px-5 py-3 text-center">Enrolled Students</th>
-                  <th className="px-5 py-3 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {batches.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-50/50 transition">
-                    <td className="px-5 py-3.5 font-bold text-slate-900">{b.name}</td>
-                    <td className="px-5 py-3.5">{b.className}</td>
-                    <td className="px-5 py-3.5 font-semibold text-slate-700">{b.subject || 'All Subjects'}</td>
-                    <td className="px-5 py-3.5 text-center font-bold text-slate-900">
-                      {b.studentCount}
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                          b.status === 'active'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {b.status}
-                      </span>
-                    </td>
+          <>
+            <div className="md:hidden divide-y divide-slate-200">
+              {batches.map((b) => (
+                <div key={b.id} className="p-4 space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-slate-900 text-sm">{b.name}</div>
+                      <div className="text-slate-500">{b.className}</div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase ${
+                        b.status === 'active'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-slate-50 border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {b.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-600 pt-1">
+                    <span>Subject: <strong className="text-slate-800">{b.subject || 'All Subjects'}</strong></span>
+                    <span>Enrolled: <strong className="text-slate-900">{b.studentCount}</strong></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-600">
+                <thead className="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="px-5 py-3">Batch Name</th>
+                    <th className="px-5 py-3">Class Level</th>
+                    <th className="px-5 py-3">Subject</th>
+                    <th className="px-5 py-3 text-center">Enrolled Students</th>
+                    <th className="px-5 py-3 text-right">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {batches.map((b) => (
+                    <tr key={b.id} className="hover:bg-slate-50/50 transition">
+                      <td className="px-5 py-3.5 font-bold text-slate-900">{b.name}</td>
+                      <td className="px-5 py-3.5">{b.className}</td>
+                      <td className="px-5 py-3.5 font-semibold text-slate-700">{b.subject || 'All Subjects'}</td>
+                      <td className="px-5 py-3.5 text-center font-bold text-slate-900">
+                        {b.studentCount}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <span
+                          className={`px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase ${
+                            b.status === 'active'
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : 'bg-slate-50 border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {b.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

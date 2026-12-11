@@ -113,7 +113,7 @@ export function LogoUploadInput({
             type="button"
             onClick={() => setMode('upload')}
             className={`px-2.5 py-1 rounded-md transition-colors ${
-              mode === 'upload' ? 'bg-white text-brand-primary shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              mode === 'upload' ? 'bg-white border border-slate-200 text-brand-primary' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Upload File
@@ -122,7 +122,7 @@ export function LogoUploadInput({
             type="button"
             onClick={() => setMode('url')}
             className={`px-2.5 py-1 rounded-md transition-colors ${
-              mode === 'url' ? 'bg-white text-brand-primary shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              mode === 'url' ? 'bg-white border border-slate-200 text-brand-primary' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Image URL
@@ -138,9 +138,9 @@ export function LogoUploadInput({
       )}
 
       {/* Main Upload / Input Card */}
-      <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 hover:bg-slate-50 transition-colors">
+      <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-lg border border-dashed border-slate-300 bg-slate-50/50 hover:bg-slate-50 transition-colors">
         {/* Visual Preview Box */}
-        <div className="relative w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-sm group">
+        <div className="relative w-16 h-16 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 group">
           {logoUrl && !imgError ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -183,7 +183,7 @@ export function LogoUploadInput({
               <div className="flex flex-wrap items-center gap-2">
                 <label
                   htmlFor={`logo-file-${inputName}`}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors shadow-sm ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                     uploading
                       ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                       : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
@@ -233,7 +233,7 @@ export function LogoUploadInput({
                 <button
                   type="button"
                   onClick={handleApplyUrl}
-                  className="px-3 py-1.5 bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-semibold rounded-lg shadow-sm"
+                  className="px-3 py-1.5 border border-brand-primary bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-semibold rounded-lg"
                 >
                   Apply
                 </button>

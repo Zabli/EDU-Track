@@ -58,10 +58,10 @@ export function PWAInstallPrompt() {
   return (
     <aside
       aria-label="Install EduTrack Application"
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-50 bg-slate-900 text-white p-4 rounded-2xl shadow-xl border border-slate-700 flex items-center justify-between gap-3 animate-slide-up"
+      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-50 bg-slate-900 text-white p-4 rounded-lg border border-slate-700 flex items-center justify-between gap-3 animate-slide-up"
     >
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
           <Smartphone className="w-5 h-5" />
         </div>
         <div>

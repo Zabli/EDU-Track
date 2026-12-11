@@ -123,7 +123,7 @@ export function TeacherPaymentManager({
   return (
     <div className="space-y-6">
       {/* Confidentiality Warning Alert */}
-      <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
         <Lock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
         <div className="text-xs text-amber-800 space-y-1">
           <p className="font-bold">Strictly Confidential — Owner & Platform Admin Protected</p>
@@ -136,7 +136,7 @@ export function TeacherPaymentManager({
       {/* Notifications */}
       {message && (
         <div
-          className={`p-4 rounded-xl text-sm flex items-center gap-2 ${
+          className={`p-4 rounded-lg text-sm flex items-center gap-2 ${
             message.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -153,7 +153,7 @@ export function TeacherPaymentManager({
 
       {/* KPI Cards & Action Button */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-5">
           <div className="text-xs font-semibold text-slate-500 uppercase">Total Compensation Paid</div>
           <div className="text-2xl font-extrabold text-brand-primary mt-1">
             ₨ {totalPaid.toLocaleString()}
@@ -161,18 +161,18 @@ export function TeacherPaymentManager({
           <div className="text-xs text-slate-500 mt-1">Across all recorded faculty payments</div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-5">
           <div className="text-xs font-semibold text-slate-500 uppercase">Disbursement Count</div>
           <div className="text-2xl font-extrabold text-slate-900 mt-1">{payments.length}</div>
           <div className="text-xs text-slate-500 mt-1">Individual payment entries recorded</div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-lg border border-slate-200 p-5 flex flex-col justify-between">
           <div className="text-xs font-semibold text-slate-500 uppercase">Quick Actions</div>
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
-            className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-hover transition shadow-sm"
+            className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-brand-primary bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-hover transition"
           >
             <PlusCircle className="w-4 h-4" />
             Record Faculty Payment
@@ -181,7 +181,7 @@ export function TeacherPaymentManager({
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-lg border border-slate-200 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <div>
             <label className="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">
@@ -240,8 +240,8 @@ export function TeacherPaymentManager({
       </div>
 
       {/* Ledger Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
             <Receipt className="w-4 h-4 text-brand-primary" />
             Teacher Compensation Ledger ({filteredPayments.length} Records)
@@ -257,58 +257,87 @@ export function TeacherPaymentManager({
             No teacher payment records found matching the criteria. Click &quot;Record Faculty Payment&quot; to log compensation.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-600">
-              <thead className="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200">
-                <tr>
-                  <th className="px-5 py-3">Faculty Member</th>
-                  <th className="px-5 py-3">Billing Month</th>
-                  <th className="px-5 py-3">Payment Date</th>
-                  <th className="px-5 py-3">Method</th>
-                  <th className="px-5 py-3">Reference / Notes</th>
-                  <th className="px-5 py-3 text-right">Amount (PKR)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredPayments.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/50 transition">
-                    <td className="px-5 py-3.5">
-                      <div className="font-bold text-slate-900">{p.teacherName}</div>
-                      <div className="text-[11px] text-slate-400">{p.teacherEmail}</div>
-                    </td>
-                    <td className="px-5 py-3.5 font-mono font-semibold text-slate-700">
-                      {p.billingMonth}
-                    </td>
-                    <td className="px-5 py-3.5">{p.paymentDate}</td>
-                    <td className="px-5 py-3.5">
-                      <span className="capitalize px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
-                        {p.method.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      {p.reference && (
-                        <div className="font-mono text-[11px] text-slate-700">
-                          Ref: {p.reference}
-                        </div>
-                      )}
-                      {p.notes && <div className="text-slate-500 italic">{p.notes}</div>}
-                      {!p.reference && !p.notes && <span className="text-slate-400">—</span>}
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-bold text-slate-900 font-mono text-sm">
+          <>
+            <div className="md:hidden divide-y divide-slate-200">
+              {filteredPayments.map((p) => (
+                <div key={p.id} className="p-4 space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-slate-900 text-sm">{p.teacherName}</div>
+                      <div className="text-slate-500">{p.teacherEmail}</div>
+                    </div>
+                    <div className="font-bold text-slate-900 font-mono text-sm">
                       ₨ {p.amount.toLocaleString()}
-                    </td>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span>Month: <strong className="font-mono text-slate-800">{p.billingMonth}</strong></span>
+                    <span className="capitalize px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-slate-700 font-medium">
+                      {p.method.replace('_', ' ')}
+                    </span>
+                  </div>
+                  <div className="text-slate-500">Paid: {p.paymentDate}</div>
+                  {p.reference && (
+                    <div className="font-mono text-[11px] text-slate-700">Ref: {p.reference}</div>
+                  )}
+                  {p.notes && <div className="text-slate-500 italic">{p.notes}</div>}
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-600">
+                <thead className="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="px-5 py-3">Faculty Member</th>
+                    <th className="px-5 py-3">Billing Month</th>
+                    <th className="px-5 py-3">Payment Date</th>
+                    <th className="px-5 py-3">Method</th>
+                    <th className="px-5 py-3">Reference / Notes</th>
+                    <th className="px-5 py-3 text-right">Amount (PKR)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredPayments.map((p) => (
+                    <tr key={p.id} className="hover:bg-slate-50/50 transition">
+                      <td className="px-5 py-3.5">
+                        <div className="font-bold text-slate-900">{p.teacherName}</div>
+                        <div className="text-[11px] text-slate-500">{p.teacherEmail}</div>
+                      </td>
+                      <td className="px-5 py-3.5 font-mono font-semibold text-slate-700">
+                        {p.billingMonth}
+                      </td>
+                      <td className="px-5 py-3.5">{p.paymentDate}</td>
+                      <td className="px-5 py-3.5">
+                        <span className="capitalize px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-slate-700 font-medium">
+                          {p.method.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        {p.reference && (
+                          <div className="font-mono text-[11px] text-slate-700">
+                            Ref: {p.reference}
+                          </div>
+                        )}
+                        {p.notes && <div className="text-slate-500 italic">{p.notes}</div>}
+                        {!p.reference && !p.notes && <span className="text-slate-400">—</span>}
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-bold text-slate-900 font-mono text-sm">
+                        ₨ {p.amount.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
       {/* Record Payment Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 w-full max-w-lg p-6">
             <h3 className="font-bold text-slate-900 text-base mb-1 flex items-center gap-2">
               <PlusCircle className="w-5 h-5 text-brand-primary" />
               Record Faculty Compensation

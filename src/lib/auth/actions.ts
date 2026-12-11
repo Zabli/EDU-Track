@@ -392,13 +392,19 @@ export async function claimStudentAccount(formData: FormData): Promise<ActionRes
   }
 
   // 6. Link student record to the newly created login
+  const nowIso = new Date().toISOString();
   const { error: linkErr } = await adminClient
     .from('students')
     .update({
       linked_user_id: userId,
       email,
       is_verified: isPreVerifiedEmail,
-      updated_at: new Date().toISOString(),
+      claim_status: isPreVerifiedEmail ? 'approved' : 'pending',
+      claim_requested_at: nowIso,
+      claim_reviewed_by: null,
+      claim_reviewed_at: null,
+      claim_review_notes: null,
+      updated_at: nowIso,
     })
     .eq('id', studentRecord.id)
     .eq('academy_id', academy.id);

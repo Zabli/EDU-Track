@@ -67,7 +67,7 @@ export default async function TeacherAttendancePage() {
         </div>
 
         {formattedBatches.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500">
+          <div className="bg-white rounded-lg border border-slate-200 p-12 text-center text-slate-500">
             <CalendarCheck2 className="w-12 h-12 text-slate-300 mx-auto mb-3" />
             <h3 className="font-semibold text-slate-800 text-base mb-1">
               No Assigned Classes Found

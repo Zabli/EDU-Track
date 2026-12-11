@@ -63,7 +63,7 @@ export default async function OwnerTeacherPaymentsPage({
               <DollarSign className="w-7 h-7 text-brand-primary" />
               Teacher Compensation & Payroll
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-amber-200 text-xs font-semibold bg-amber-50 text-amber-800">
               <Lock className="w-3 h-3 text-amber-700" /> Owner Confidential
             </span>
           </div>

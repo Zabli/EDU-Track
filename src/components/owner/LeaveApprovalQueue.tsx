@@ -21,6 +21,8 @@ interface LeaveRequestItem {
   proofImageUrl: string | null;
   status: 'pending' | 'approved' | 'rejected';
   principalNotes: string | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
   createdAt: string;
   student: {
     id: string;
@@ -32,8 +34,10 @@ interface LeaveRequestItem {
 
 export function LeaveApprovalQueue({
   requests: initialRequests,
+  currentUserName = 'Principal',
 }: {
   requests: LeaveRequestItem[];
+  currentUserName?: string;
 }) {
   const [requests, setRequests] = useState<LeaveRequestItem[]>(initialRequests);
   const [activeTab, setActiveTab] = useState<'pending' | 'all'>('pending');
@@ -64,6 +68,8 @@ export function LeaveApprovalQueue({
                   ...r,
                   status: decision,
                   principalNotes: notesText.trim() || null,
+                  reviewedByName: currentUserName,
+                  reviewedAt: new Date().toISOString(),
                 }
               : r
           )
@@ -100,7 +106,7 @@ export function LeaveApprovalQueue({
       {/* Notifications */}
       {message && (
         <div
-          className={`p-4 rounded-xl text-sm flex items-center gap-2 ${
+          className={`p-4 rounded-lg text-sm flex items-center gap-2 ${
             message.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -116,25 +122,27 @@ export function LeaveApprovalQueue({
       )}
 
       {/* Header & Tabs */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+      <div className="bg-white rounded-lg border border-slate-200 p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={() => setActiveTab('pending')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+              className={`px-4 py-2 rounded-lg border text-sm font-semibold transition ${
                 activeTab === 'pending'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'border-emerald-700 bg-emerald-600 text-white'
+                  : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
               Pending Review ({pendingCount})
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('all')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+              className={`px-4 py-2 rounded-lg border text-sm font-semibold transition ${
                 activeTab === 'all'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'border-emerald-700 bg-emerald-600 text-white'
+                  : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
               All Requests ({requests.length})
@@ -157,7 +165,7 @@ export function LeaveApprovalQueue({
       {/* Queue List */}
       <div className="space-y-4">
         {filtered.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400 text-sm">
+          <div className="bg-white rounded-lg border border-slate-200 p-12 text-center text-slate-500 text-sm">
             {activeTab === 'pending'
               ? 'No pending leave requests awaiting approval.'
               : 'No leave requests found.'}
@@ -166,30 +174,30 @@ export function LeaveApprovalQueue({
           filtered.map((req) => (
             <div
               key={req.id}
-              className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm hover:border-slate-300 transition"
+              className="bg-white rounded-lg border border-slate-200 p-6 hover:border-slate-300 transition"
             >
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-2">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-slate-900 text-base">
                       {req.student.fullName}
                     </span>
-                    <span className="font-mono text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                    <span className="font-mono text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
                       Roll #{req.student.rollNo}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-semibold ${
                         req.status === 'approved'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                           : req.status === 'rejected'
-                          ? 'bg-rose-100 text-rose-800'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'bg-rose-50 border-rose-200 text-rose-800'
+                          : 'bg-amber-50 border-amber-200 text-amber-800'
                       }`}
                     >
                       {req.status === 'approved' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
                       {req.status === 'rejected' && <XCircle className="w-3.5 h-3.5 text-rose-600" />}
                       {req.status === 'pending' && <Clock className="w-3.5 h-3.5 text-amber-600" />}
-                      {req.status}
+                      {req.status === 'approved' ? 'Approved' : req.status === 'rejected' ? 'Rejected' : 'Pending'}
                     </span>
                   </div>
 
@@ -222,9 +230,30 @@ export function LeaveApprovalQueue({
                     </div>
                   )}
 
+                  {req.status !== 'pending' && (
+                    <div className="text-xs text-slate-600">
+                      <span className="font-semibold text-slate-800">
+                        {req.status === 'approved' ? 'Approved' : 'Rejected'} by:
+                      </span>{' '}
+                      {req.reviewedByName || 'Principal'}
+                      {req.reviewedAt && (
+                        <span>
+                          {' '}on{' '}
+                          {new Date(req.reviewedAt).toLocaleString('en-PK', {
+                            timeZone: 'Asia/Karachi',
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   {req.principalNotes && (
                     <div className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200 mt-2">
-                      <span className="font-semibold text-slate-800">Principal Notes:</span>{' '}
+                      <span className="font-semibold text-slate-800">
+                        {req.status === 'rejected' ? 'Rejection Reason:' : 'Principal Notes:'}
+                      </span>{' '}
                       {req.principalNotes}
                     </div>
                   )}
@@ -233,6 +262,7 @@ export function LeaveApprovalQueue({
                 {req.status === 'pending' && (
                   <div className="flex items-center gap-2 lg:flex-col lg:items-end shrink-0 pt-2 lg:pt-0">
                     <button
+                      type="button"
                       onClick={() =>
                         setNotesModal({
                           reqId: req.id,
@@ -241,12 +271,13 @@ export function LeaveApprovalQueue({
                         })
                       }
                       disabled={processingId === req.id}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold shadow hover:bg-emerald-700 transition disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-emerald-700 bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition disabled:opacity-50"
                     >
                       <CheckCircle2 className="w-4 h-4" />
                       Approve Leave
                     </button>
                     <button
+                      type="button"
                       onClick={() =>
                         setNotesModal({
                           reqId: req.id,
@@ -270,8 +301,8 @@ export function LeaveApprovalQueue({
 
       {/* Decision & Notes Modal */}
       {notesModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 w-full max-w-md p-6">
             <h3 className="font-bold text-slate-900 text-base mb-1">
               {notesModal.decision === 'approved' ? 'Approve Leave Request' : 'Reject Leave Request'}
             </h3>
@@ -284,7 +315,9 @@ export function LeaveApprovalQueue({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                  Principal Notes / Reason (Optional)
+                  {notesModal.decision === 'rejected'
+                    ? 'Rejection Reason (Optional)'
+                    : 'Principal Notes (Optional)'}
                 </label>
                 <textarea
                   rows={3}
@@ -310,10 +343,10 @@ export function LeaveApprovalQueue({
                   type="button"
                   onClick={handleConfirmReview}
                   disabled={processingId !== null}
-                  className={`rounded-lg px-4 py-1.5 text-xs font-semibold text-white shadow transition disabled:opacity-50 ${
+                  className={`rounded-lg border px-4 py-1.5 text-xs font-semibold text-white transition disabled:opacity-50 ${
                     notesModal.decision === 'approved'
-                      ? 'bg-emerald-600 hover:bg-emerald-700'
-                      : 'bg-rose-600 hover:bg-rose-700'
+                      ? 'border-emerald-700 bg-emerald-600 hover:bg-emerald-700'
+                      : 'border-rose-700 bg-rose-600 hover:bg-rose-700'
                   }`}
                 >
                   {processingId ? 'Processing...' : `Confirm ${notesModal.decision}`}

@@ -22,6 +22,7 @@ interface RemovalRequest {
   principal_notes: string | null;
   created_at: string;
   reviewed_at: string | null;
+  reviewed_by_name?: string | null;
   students?: {
     id: string;
     full_name: string;
@@ -37,8 +38,10 @@ interface RemovalRequest {
 
 export function RemovalApprovalQueue({
   requests: initialRequests,
+  currentUserName = 'Principal',
 }: {
   requests: RemovalRequest[];
+  currentUserName?: string;
 }) {
   const [requests, setRequests] = useState<RemovalRequest[]>(initialRequests);
   const [activeTab, setActiveTab] = useState<'pending' | 'all'>('pending');
@@ -75,6 +78,8 @@ export function RemovalApprovalQueue({
                   ...r,
                   status: decision,
                   principal_notes: principalNotes.trim() || null,
+                  reviewed_at: new Date().toISOString(),
+                  reviewed_by_name: currentUserName,
                   students: r.students
                     ? {
                         ...r.students,
@@ -144,7 +149,7 @@ export function RemovalApprovalQueue({
       {/* Notifications */}
       {message && (
         <div
-          className={`p-4 rounded-xl text-sm flex items-center gap-2 ${
+          className={`p-4 rounded-lg text-sm flex items-center gap-2 ${
             message.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -160,24 +165,26 @@ export function RemovalApprovalQueue({
       )}
 
       {/* Header and Controls */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="bg-white rounded-lg border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => setActiveTab('pending')}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+            className={`px-4 py-2 rounded-lg border text-sm font-semibold transition ${
               activeTab === 'pending'
-                ? 'bg-rose-600 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                ? 'border-rose-700 bg-rose-600 text-white'
+                : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
             Pending Review ({pendingCount})
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('all')}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+            className={`px-4 py-2 rounded-lg border text-sm font-semibold transition ${
               activeTab === 'all'
-                ? 'bg-rose-600 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                ? 'border-rose-700 bg-rose-600 text-white'
+                : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
             All Applications ({requests.length})
@@ -199,7 +206,7 @@ export function RemovalApprovalQueue({
       {/* Applications List */}
       <div className="space-y-4">
         {filtered.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400 text-sm">
+          <div className="bg-white rounded-lg border border-slate-200 p-12 text-center text-slate-500 text-sm">
             {activeTab === 'pending'
               ? 'No pending removal applications awaiting Principal decision.'
               : 'No removal applications found matching search.'}
@@ -208,36 +215,36 @@ export function RemovalApprovalQueue({
           filtered.map((req) => (
             <div
               key={req.id}
-              className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm hover:border-slate-300 transition"
+              className="bg-white rounded-lg border border-slate-200 p-6 hover:border-slate-300 transition"
             >
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-2">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-slate-900 text-base">
                       {req.students?.full_name || 'Student'}
                     </span>
                     {req.students?.roll_no && (
-                      <span className="font-mono text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                      <span className="font-mono text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
                         Roll #{req.students.roll_no}
                       </span>
                     )}
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-semibold ${
                         req.status === 'approved'
-                          ? 'bg-rose-100 text-rose-800'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                           : req.status === 'rejected'
-                          ? 'bg-slate-100 text-slate-700'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'bg-rose-50 border-rose-200 text-rose-800'
+                          : 'bg-amber-50 border-amber-200 text-amber-800'
                       }`}
                     >
-                      {req.status === 'approved' && <CheckCircle2 className="w-3.5 h-3.5 text-rose-600" />}
-                      {req.status === 'rejected' && <XCircle className="w-3.5 h-3.5 text-slate-600" />}
+                      {req.status === 'approved' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                      {req.status === 'rejected' && <XCircle className="w-3.5 h-3.5 text-rose-600" />}
                       {req.status === 'pending' && <Clock className="w-3.5 h-3.5 text-amber-600" />}
-                      {req.status}
+                      {req.status === 'approved' ? 'Approved' : req.status === 'rejected' ? 'Rejected' : 'Pending'}
                     </span>
 
                     {req.students?.status === 'inactive' && (
-                      <span className="text-[10px] font-bold uppercase bg-slate-200 text-slate-700 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-bold uppercase bg-slate-100 border border-slate-200 text-slate-700 px-2 py-0.5 rounded-md">
                         Deactivated
                       </span>
                     )}
@@ -258,9 +265,30 @@ export function RemovalApprovalQueue({
                     {req.reason}
                   </p>
 
+                  {req.status !== 'pending' && (
+                    <div className="text-xs text-slate-600">
+                      <span className="font-semibold text-slate-800">
+                        {req.status === 'approved' ? 'Approved' : 'Rejected'} by:
+                      </span>{' '}
+                      {req.reviewed_by_name || 'Principal'}
+                      {req.reviewed_at && (
+                        <span>
+                          {' '}on{' '}
+                          {new Date(req.reviewed_at).toLocaleString('en-PK', {
+                            timeZone: 'Asia/Karachi',
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   {req.principal_notes && (
                     <div className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200 mt-2">
-                      <span className="font-semibold text-slate-800">Principal Audit Notes:</span>{' '}
+                      <span className="font-semibold text-slate-800">
+                        {req.status === 'rejected' ? 'Rejection Reason:' : 'Principal Decision Notes:'}
+                      </span>{' '}
                       {req.principal_notes}
                     </div>
                   )}
@@ -270,6 +298,7 @@ export function RemovalApprovalQueue({
                   {req.status === 'pending' && (
                     <>
                       <button
+                        type="button"
                         onClick={() =>
                           setDecisionModal({
                             requestId: req.id,
@@ -278,12 +307,13 @@ export function RemovalApprovalQueue({
                           })
                         }
                         disabled={processingId === req.id}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold shadow hover:bg-rose-700 transition disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-rose-700 bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition disabled:opacity-50"
                       >
                         <UserX className="w-4 h-4" />
                         Approve Removal
                       </button>
                       <button
+                        type="button"
                         onClick={() =>
                           setDecisionModal({
                             requestId: req.id,
@@ -302,6 +332,7 @@ export function RemovalApprovalQueue({
 
                   {req.status === 'approved' && req.students?.status === 'inactive' && (
                     <button
+                      type="button"
                       onClick={() => handleReactivate(req.students!.id)}
                       disabled={processingId === req.students!.id}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-semibold hover:bg-emerald-100 transition"
@@ -320,8 +351,8 @@ export function RemovalApprovalQueue({
 
       {/* Decision Modal */}
       {decisionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 w-full max-w-md p-6">
             <h3 className="font-bold text-slate-900 text-base mb-1">
               {decisionModal.decision === 'approved' ? 'Approve Student Removal' : 'Reject Removal Request'}
             </h3>
@@ -334,7 +365,9 @@ export function RemovalApprovalQueue({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                  Principal Decision Notes (Optional)
+                  {decisionModal.decision === 'rejected'
+                    ? 'Rejection Reason (Optional)'
+                    : 'Principal Decision Notes (Optional)'}
                 </label>
                 <textarea
                   rows={3}
@@ -360,10 +393,10 @@ export function RemovalApprovalQueue({
                   type="button"
                   onClick={handleConfirmReview}
                   disabled={processingId !== null}
-                  className={`rounded-lg px-4 py-1.5 text-xs font-semibold text-white shadow transition disabled:opacity-50 ${
+                  className={`rounded-lg border px-4 py-1.5 text-xs font-semibold text-white transition disabled:opacity-50 ${
                     decisionModal.decision === 'approved'
-                      ? 'bg-rose-600 hover:bg-rose-700'
-                      : 'bg-slate-700 hover:bg-slate-800'
+                      ? 'border-rose-700 bg-rose-600 hover:bg-rose-700'
+                      : 'border-slate-700 bg-slate-700 hover:bg-slate-800'
                   }`}
                 >
                   {processingId ? 'Processing...' : `Confirm ${decisionModal.decision}`}

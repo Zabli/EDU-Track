@@ -182,18 +182,18 @@ export function TestMarkingRegister({
   return (
     <div className="space-y-6">
       {/* Test Overview Card */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
                 {test.subject}
               </span>
               <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-semibold capitalize ${
                   test.status === 'published'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-amber-100 text-amber-800'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-amber-50 border-amber-200 text-amber-800'
                 }`}
               >
                 {test.status === 'published' ? (
@@ -215,8 +215,9 @@ export function TestMarkingRegister({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={handleToggleStatus}
               disabled={toggling}
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition ${
@@ -230,9 +231,10 @@ export function TestMarkingRegister({
             </button>
 
             <button
+              type="button"
               onClick={handleSaveMarks}
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow hover:bg-emerald-700 transition disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg border border-emerald-700 bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               {saving ? 'Saving...' : 'Save Marks'}
@@ -242,14 +244,14 @@ export function TestMarkingRegister({
 
         {/* Real-time Summary Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
-          <div className="p-3 bg-slate-50 rounded-lg">
+          <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
             <span className="text-[11px] font-semibold uppercase text-slate-500 block mb-1">
               Max Marks
             </span>
             <div className="text-lg font-bold text-slate-900">{test.maxMarks}</div>
           </div>
 
-          <div className="p-3 bg-slate-50 rounded-lg">
+          <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
             <span className="text-[11px] font-semibold uppercase text-slate-500 block mb-1">
               Evaluated Students
             </span>
@@ -258,7 +260,7 @@ export function TestMarkingRegister({
             </div>
           </div>
 
-          <div className="p-3 bg-slate-50 rounded-lg">
+          <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
             <span className="text-[11px] font-semibold uppercase text-slate-500 block mb-1">
               Class Average
             </span>
@@ -267,7 +269,7 @@ export function TestMarkingRegister({
             </div>
           </div>
 
-          <div className="p-3 bg-slate-50 rounded-lg">
+          <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
             <span className="text-[11px] font-semibold uppercase text-slate-500 block mb-1">
               Highest Score
             </span>
@@ -279,7 +281,7 @@ export function TestMarkingRegister({
       {/* Message Banner */}
       {message && (
         <div
-          className={`p-4 rounded-xl text-sm flex items-center gap-2 ${
+          className={`p-4 rounded-lg text-sm flex items-center gap-2 ${
             message.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -295,101 +297,172 @@ export function TestMarkingRegister({
       )}
 
       {/* Roster Marking Sheet Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         {initialRoster.length === 0 ? (
           <div className="p-12 text-center text-slate-500 text-sm">
             No active students enrolled in this batch.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                <tr>
-                  <th className="px-6 py-3">Roll No</th>
-                  <th className="px-6 py-3">Student Name</th>
-                  <th className="px-6 py-3">Marks Obtained (Max: {test.maxMarks})</th>
-                  <th className="px-6 py-3">Percentage / Grade</th>
-                  <th className="px-6 py-3">Remarks / Feedback</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {initialRoster.map((student) => {
-                  const entry = localMarks[student.studentId] || { marks: '', feedback: '' };
-                  const scoreNum = entry.marks !== '' ? Number(entry.marks) : null;
-                  const pct =
-                    scoreNum !== null && !isNaN(scoreNum)
-                      ? Number(((scoreNum / test.maxMarks) * 100).toFixed(1))
-                      : null;
-                  const grade = calculateGrade(pct);
-                  const isInvalid = scoreNum !== null && (scoreNum < 0 || scoreNum > test.maxMarks);
+          <>
+            <div className="md:hidden divide-y divide-slate-200">
+              {initialRoster.map((student) => {
+                const entry = localMarks[student.studentId] || { marks: '', feedback: '' };
+                const scoreNum = entry.marks !== '' ? Number(entry.marks) : null;
+                const pct =
+                  scoreNum !== null && !isNaN(scoreNum)
+                    ? Number(((scoreNum / test.maxMarks) * 100).toFixed(1))
+                    : null;
+                const grade = calculateGrade(pct);
+                const isInvalid = scoreNum !== null && (scoreNum < 0 || scoreNum > test.maxMarks);
 
-                  return (
-                    <tr key={student.studentId} className="hover:bg-slate-50/50 transition">
-                      <td className="px-6 py-4 font-mono font-medium text-slate-700">
-                        {student.rollNo}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="font-semibold text-slate-900">{student.studentName}</div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="relative inline-block w-32">
-                          <input
-                            type="number"
-                            min={0}
-                            max={test.maxMarks}
-                            value={entry.marks}
-                            onChange={(e) => handleMarksChange(student.studentId, e.target.value)}
-                            placeholder="Score"
-                            className={`w-full rounded-lg border px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 ${
-                              isInvalid
-                                ? 'border-rose-400 bg-rose-50 text-rose-900 focus:ring-rose-500'
-                                : 'border-slate-300 text-slate-900 focus:ring-emerald-500'
-                            }`}
-                          />
-                        </div>
-                        {isInvalid && (
-                          <div className="text-[10px] text-rose-600 font-semibold mt-0.5">
-                            Must be 0 – {test.maxMarks}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        {pct !== null ? (
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-slate-900">{pct}%</span>
-                            <span
-                              className={`px-2 py-0.5 rounded text-xs font-bold ${
-                                grade.startsWith('A')
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : grade === 'B'
-                                  ? 'bg-brand-primary-soft text-brand-primary'
-                                  : grade === 'C'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-rose-100 text-rose-800'
+                return (
+                  <div key={student.studentId} className="p-4 space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-slate-900 text-sm">{student.studentName}</div>
+                        <div className="font-mono text-slate-500">Roll #{student.rollNo}</div>
+                      </div>
+                      {pct !== null ? (
+                        <span
+                          className={`px-2 py-0.5 rounded-md border text-xs font-bold ${
+                            grade.startsWith('A')
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : grade === 'B'
+                              ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
+                              : grade === 'C'
+                              ? 'bg-amber-50 border-amber-200 text-amber-800'
+                              : 'bg-rose-50 border-rose-200 text-rose-800'
+                          }`}
+                        >
+                          {grade} ({pct}%)
+                        </span>
+                      ) : (
+                        <span className="text-slate-500">Ungraded</span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        max={test.maxMarks}
+                        value={entry.marks}
+                        onChange={(e) => handleMarksChange(student.studentId, e.target.value)}
+                        placeholder={`Score / ${test.maxMarks}`}
+                        className={`w-28 rounded-lg border px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 ${
+                          isInvalid
+                            ? 'border-rose-400 bg-rose-50 text-rose-900 focus:ring-rose-500'
+                            : 'border-slate-300 text-slate-900 focus:ring-emerald-500'
+                        }`}
+                      />
+                      <input
+                        type="text"
+                        value={entry.feedback}
+                        onChange={(e) => handleFeedbackChange(student.studentId, e.target.value)}
+                        placeholder="Remarks / feedback"
+                        className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-brand-primary placeholder-slate-500"
+                      />
+                    </div>
+                    {isInvalid && (
+                      <div className="text-[10px] text-rose-600 font-semibold">
+                        Must be 0 – {test.maxMarks}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  <tr>
+                    <th className="px-6 py-3">Roll No</th>
+                    <th className="px-6 py-3">Student Name</th>
+                    <th className="px-6 py-3">Marks Obtained (Max: {test.maxMarks})</th>
+                    <th className="px-6 py-3">Percentage / Grade</th>
+                    <th className="px-6 py-3">Remarks / Feedback</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {initialRoster.map((student) => {
+                    const entry = localMarks[student.studentId] || { marks: '', feedback: '' };
+                    const scoreNum = entry.marks !== '' ? Number(entry.marks) : null;
+                    const pct =
+                      scoreNum !== null && !isNaN(scoreNum)
+                        ? Number(((scoreNum / test.maxMarks) * 100).toFixed(1))
+                        : null;
+                    const grade = calculateGrade(pct);
+                    const isInvalid = scoreNum !== null && (scoreNum < 0 || scoreNum > test.maxMarks);
+
+                    return (
+                      <tr key={student.studentId} className="hover:bg-slate-50/50 transition">
+                        <td className="px-6 py-4 font-mono font-medium text-slate-700">
+                          {student.rollNo}
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="font-semibold text-slate-900">{student.studentName}</div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="relative inline-block w-32">
+                            <input
+                              type="number"
+                              min={0}
+                              max={test.maxMarks}
+                              value={entry.marks}
+                              onChange={(e) => handleMarksChange(student.studentId, e.target.value)}
+                              placeholder="Score"
+                              className={`w-full rounded-lg border px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 ${
+                                isInvalid
+                                  ? 'border-rose-400 bg-rose-50 text-rose-900 focus:ring-rose-500'
+                                  : 'border-slate-300 text-slate-900 focus:ring-emerald-500'
                               }`}
-                            >
-                              {grade}
-                            </span>
+                            />
                           </div>
-                        ) : (
-                          <span className="text-slate-500 text-xs">Ungraded</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <input
-                          type="text"
-                          value={entry.feedback}
-                          onChange={(e) => handleFeedbackChange(student.studentId, e.target.value)}
-                          placeholder="e.g. Good derivation, work on numerical accuracy"
-                          className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-brand-primary placeholder-slate-500"
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          {isInvalid && (
+                            <div className="text-[10px] text-rose-600 font-semibold mt-0.5">
+                              Must be 0 – {test.maxMarks}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          {pct !== null ? (
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-slate-900">{pct}%</span>
+                              <span
+                                className={`px-2 py-0.5 rounded-md border text-xs font-bold ${
+                                  grade.startsWith('A')
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                    : grade === 'B'
+                                    ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
+                                    : grade === 'C'
+                                    ? 'bg-amber-50 border-amber-200 text-amber-800'
+                                    : 'bg-rose-50 border-rose-200 text-rose-800'
+                                }`}
+                              >
+                                {grade}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-slate-500 text-xs">Ungraded</span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <input
+                            type="text"
+                            value={entry.feedback}
+                            onChange={(e) => handleFeedbackChange(student.studentId, e.target.value)}
+                            placeholder="e.g. Good derivation, work on numerical accuracy"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-brand-primary placeholder-slate-500"
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

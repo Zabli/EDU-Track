@@ -32,7 +32,6 @@ interface StudentRosterItem {
   fullName: string;
   rollNo: string;
   status: string;
-  guardianPhone: string | null;
   attendanceStatus: AttendanceStatus | null;
   attendanceId: string | null;
   remarks: string | null;
@@ -174,7 +173,7 @@ export function AttendanceRegister({ batches }: { batches: BatchOption[] }) {
   return (
     <div className="space-y-6">
       {/* Controls Card */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-4">
             <div>
@@ -209,19 +208,21 @@ export function AttendanceRegister({ batches }: { batches: BatchOption[] }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={openAuditTrail}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 transition"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
               title="View modification audit log"
             >
               <History className="w-4 h-4 text-slate-500" />
               Audit Log
             </button>
             <button
+              type="button"
               onClick={handleSaveAttendance}
               disabled={saving || loading || students.length === 0}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow hover:bg-emerald-700 transition disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg border border-emerald-700 bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 transition disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               {saving ? 'Saving...' : 'Save Register'}
@@ -236,30 +237,32 @@ export function AttendanceRegister({ batches }: { batches: BatchOption[] }) {
               Bulk Set:
             </span>
             <button
+              type="button"
               onClick={() => applyBulkStatus('present')}
-              className="px-2.5 py-1 text-xs font-medium rounded bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition"
+              className="px-2.5 py-1 text-xs font-medium rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition"
             >
               All Present
             </button>
             <button
+              type="button"
               onClick={() => applyBulkStatus('absent')}
-              className="px-2.5 py-1 text-xs font-medium rounded bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition"
+              className="px-2.5 py-1 text-xs font-medium rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition"
             >
               All Absent
             </button>
           </div>
 
-          <div className="flex items-center gap-3 text-xs font-medium">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-800">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Present: {counts.present}
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 text-rose-800">
               <XCircle className="w-3.5 h-3.5 text-rose-600" /> Absent: {counts.absent}
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-200 bg-amber-50 text-amber-800">
               <Clock className="w-3.5 h-3.5 text-amber-600" /> Late: {counts.late}
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-primary-soft text-brand-primary">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-brand-primary bg-brand-primary-soft text-brand-primary">
               <UserCheck className="w-3.5 h-3.5 text-brand-primary" /> Leave: {counts.leave}
             </span>
           </div>
@@ -269,7 +272,7 @@ export function AttendanceRegister({ batches }: { batches: BatchOption[] }) {
       {/* Status Notifications */}
       {message && (
         <div
-          className={`p-4 rounded-xl text-sm flex items-center gap-2 ${
+          className={`p-4 rounded-lg text-sm flex items-center gap-2 ${
             message.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -285,7 +288,7 @@ export function AttendanceRegister({ batches }: { batches: BatchOption[] }) {
       )}
 
       {/* Student Roster Register Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         {loading ? (
           <div className="p-12 text-center text-slate-500">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto mb-3"></div>
@@ -296,76 +299,124 @@ export function AttendanceRegister({ batches }: { batches: BatchOption[] }) {
             No active students enrolled in this batch.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                <tr>
-                  <th className="px-6 py-3">Roll No</th>
-                  <th className="px-6 py-3">Student Name</th>
-                  <th className="px-6 py-3">Attendance Status</th>
-                  <th className="px-6 py-3">Remarks / Reason</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {students.map((student) => {
-                  const current = localAttendance[student.id] || { status: 'present', remarks: '' };
-                  return (
-                    <tr key={student.id} className="hover:bg-slate-50/50 transition">
-                      <td className="px-6 py-4 font-mono font-medium text-slate-700">
+          <>
+            <div className="md:hidden divide-y divide-slate-200">
+              {students.map((student) => {
+                const current = localAttendance[student.id] || { status: 'present', remarks: '' };
+                return (
+                  <div key={student.id} className="p-4 space-y-3 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-slate-900 text-sm">{student.fullName}</div>
+                      </div>
+                      <span className="font-mono font-semibold text-slate-700 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md">
                         {student.rollNo}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="font-medium text-slate-900">{student.fullName}</div>
-                        {student.guardianPhone && (
-                          <div className="text-xs text-slate-500">Guardian: {student.guardianPhone}</div>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
-                          {(['present', 'absent', 'late', 'leave'] as AttendanceStatus[]).map((st) => (
-                            <button
-                              key={st}
-                              type="button"
-                              onClick={() => handleStatusChange(student.id, st)}
-                              className={`px-3 py-1.5 text-xs font-semibold rounded-md capitalize transition ${
-                                current.status === st
-                                  ? st === 'present'
-                                    ? 'bg-emerald-600 text-white shadow-sm'
-                                    : st === 'absent'
-                                    ? 'bg-rose-600 text-white shadow-sm'
-                                    : st === 'late'
-                                    ? 'bg-amber-500 text-white shadow-sm'
-                                    : 'bg-brand-primary text-white shadow-sm'
-                                  : 'text-slate-600 hover:text-slate-900'
-                              }`}
-                            >
-                              {st}
-                            </button>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <input
-                          type="text"
-                          value={current.remarks}
-                          onChange={(e) => handleRemarksChange(student.id, e.target.value)}
-                          placeholder="Optional notes or correction reason"
-                          className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder-slate-500"
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-1 rounded-lg border border-slate-200 p-1 bg-slate-50">
+                      {(['present', 'absent', 'late', 'leave'] as AttendanceStatus[]).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => handleStatusChange(student.id, st)}
+                          className={`px-2 py-1.5 text-xs font-semibold rounded-md capitalize transition ${
+                            current.status === st
+                              ? st === 'present'
+                                ? 'bg-emerald-600 text-white'
+                                : st === 'absent'
+                                ? 'bg-rose-600 text-white'
+                                : st === 'late'
+                                ? 'bg-amber-500 text-white'
+                                : 'bg-brand-primary text-white'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+
+                    <input
+                      type="text"
+                      value={current.remarks}
+                      onChange={(e) => handleRemarksChange(student.id, e.target.value)}
+                      placeholder="Optional notes or correction reason"
+                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder-slate-500"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  <tr>
+                    <th className="px-6 py-3">Roll No</th>
+                    <th className="px-6 py-3">Student Name</th>
+                    <th className="px-6 py-3">Attendance Status</th>
+                    <th className="px-6 py-3">Remarks / Reason</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {students.map((student) => {
+                    const current = localAttendance[student.id] || { status: 'present', remarks: '' };
+                    return (
+                      <tr key={student.id} className="hover:bg-slate-50/50 transition">
+                        <td className="px-6 py-4 font-mono font-medium text-slate-700">
+                          {student.rollNo}
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="font-medium text-slate-900">{student.fullName}</div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                            {(['present', 'absent', 'late', 'leave'] as AttendanceStatus[]).map((st) => (
+                              <button
+                                key={st}
+                                type="button"
+                                onClick={() => handleStatusChange(student.id, st)}
+                                className={`px-3 py-1.5 text-xs font-semibold rounded-md capitalize transition ${
+                                  current.status === st
+                                    ? st === 'present'
+                                      ? 'bg-emerald-600 text-white'
+                                      : st === 'absent'
+                                      ? 'bg-rose-600 text-white'
+                                      : st === 'late'
+                                      ? 'bg-amber-500 text-white'
+                                      : 'bg-brand-primary text-white'
+                                    : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                              >
+                                {st}
+                              </button>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <input
+                            type="text"
+                            value={current.remarks}
+                            onChange={(e) => handleRemarksChange(student.id, e.target.value)}
+                            placeholder="Optional notes or correction reason"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder-slate-500"
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
       {/* Audit Log Modal / Drawer */}
       {showAudit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[85vh]">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-2">
                 <History className="w-5 h-5 text-emerald-600" />

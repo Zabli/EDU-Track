@@ -56,7 +56,7 @@ export function StudentAttendanceView({
       {/* Overview Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         {/* Attendance Percentage */}
-        <div className="col-span-2 sm:col-span-1 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="col-span-2 sm:col-span-1 bg-white p-5 rounded-lg border border-slate-200">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase">Overall</span>
             <TrendingUp className="w-4 h-4 text-emerald-600" />
@@ -76,7 +76,7 @@ export function StudentAttendanceView({
         </div>
 
         {/* Total Sessions */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-lg border border-slate-200">
           <span className="text-xs font-semibold uppercase text-slate-500 block mb-2">
             Total Days
           </span>
@@ -84,7 +84,7 @@ export function StudentAttendanceView({
         </div>
 
         {/* Present */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-lg border border-slate-200">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase">Present</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -93,7 +93,7 @@ export function StudentAttendanceView({
         </div>
 
         {/* Absent */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-lg border border-slate-200">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase">Absent</span>
             <XCircle className="w-4 h-4 text-rose-600" />
@@ -102,7 +102,7 @@ export function StudentAttendanceView({
         </div>
 
         {/* Late */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-lg border border-slate-200">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase">Late</span>
             <Clock className="w-4 h-4 text-amber-600" />
@@ -111,7 +111,7 @@ export function StudentAttendanceView({
         </div>
 
         {/* Leave */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-lg border border-slate-200">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase">Leave</span>
             <UserCheck className="w-4 h-4 text-brand-primary" />
@@ -121,7 +121,7 @@ export function StudentAttendanceView({
       </div>
 
       {/* Attendance History Table Card */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h3 className="font-bold text-slate-900">Attendance History</h3>
@@ -151,56 +151,93 @@ export function StudentAttendanceView({
             No attendance records match the selected filter.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                <tr>
-                  <th className="px-6 py-3">Date</th>
-                  <th className="px-6 py-3">Batch / Subject</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Remarks</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filtered.map((record) => (
-                  <tr key={record.id} className="hover:bg-slate-50/50 transition">
-                    <td className="px-6 py-3.5 font-medium text-slate-900">
+          <>
+            <div className="md:hidden divide-y divide-slate-200">
+              {filtered.map((record) => (
+                <div key={record.id} className="p-4 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900 text-sm">
                       {new Date(record.attendance_date).toLocaleDateString('en-GB', {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',
                       })}
-                    </td>
-                    <td className="px-6 py-3.5 text-slate-600">
-                      {record.batches ? `${record.batches.name} (${record.batches.subject})` : '—'}
-                    </td>
-                    <td className="px-6 py-3.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
-                          record.status === 'present'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : record.status === 'absent'
-                            ? 'bg-rose-100 text-rose-800'
-                            : record.status === 'late'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-brand-primary-soft text-brand-primary'
-                        }`}
-                      >
-                        {record.status === 'present' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                        {record.status === 'absent' && <XCircle className="w-3.5 h-3.5 text-rose-600" />}
-                        {record.status === 'late' && <Clock className="w-3.5 h-3.5 text-amber-600" />}
-                        {record.status === 'leave' && <UserCheck className="w-3.5 h-3.5 text-brand-primary" />}
-                        {record.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5 text-xs text-slate-500">
-                      {record.remarks || '—'}
-                    </td>
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-semibold capitalize ${
+                        record.status === 'present'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : record.status === 'absent'
+                          ? 'bg-rose-50 border-rose-200 text-rose-800'
+                          : record.status === 'late'
+                          ? 'bg-amber-50 border-amber-200 text-amber-800'
+                          : 'bg-brand-primary-soft border-brand-primary text-brand-primary'
+                      }`}
+                    >
+                      {record.status}
+                    </span>
+                  </div>
+                  <div className="text-slate-600">
+                    {record.batches ? `${record.batches.name} (${record.batches.subject})` : '—'}
+                  </div>
+                  {record.remarks && (
+                    <div className="text-slate-500">Remarks: {record.remarks}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  <tr>
+                    <th className="px-6 py-3">Date</th>
+                    <th className="px-6 py-3">Batch / Subject</th>
+                    <th className="px-6 py-3">Status</th>
+                    <th className="px-6 py-3">Remarks</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filtered.map((record) => (
+                    <tr key={record.id} className="hover:bg-slate-50/50 transition">
+                      <td className="px-6 py-3.5 font-medium text-slate-900">
+                        {new Date(record.attendance_date).toLocaleDateString('en-GB', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </td>
+                      <td className="px-6 py-3.5 text-slate-600">
+                        {record.batches ? `${record.batches.name} (${record.batches.subject})` : '—'}
+                      </td>
+                      <td className="px-6 py-3.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-semibold capitalize ${
+                            record.status === 'present'
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : record.status === 'absent'
+                              ? 'bg-rose-50 border-rose-200 text-rose-800'
+                              : record.status === 'late'
+                              ? 'bg-amber-50 border-amber-200 text-amber-800'
+                              : 'bg-brand-primary-soft border-brand-primary text-brand-primary'
+                          }`}
+                        >
+                          {record.status === 'present' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                          {record.status === 'absent' && <XCircle className="w-3.5 h-3.5 text-rose-600" />}
+                          {record.status === 'late' && <Clock className="w-3.5 h-3.5 text-amber-600" />}
+                          {record.status === 'leave' && <UserCheck className="w-3.5 h-3.5 text-brand-primary" />}
+                          {record.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-3.5 text-xs text-slate-500">
+                        {record.remarks || '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

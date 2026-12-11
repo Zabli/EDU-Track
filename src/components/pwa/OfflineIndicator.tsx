@@ -36,7 +36,7 @@ export function OfflineIndicator() {
 
   if (showReconnected) {
     return (
-      <aside aria-label="Connection Status" className="bg-emerald-600 text-white px-4 py-2 text-center text-sm font-medium flex items-center justify-center gap-2 shadow-sm animate-fade-in">
+      <aside aria-label="Connection Status" className="bg-emerald-600 text-white px-4 py-2 text-center text-sm font-medium flex items-center justify-center gap-2 border-b border-emerald-700 animate-fade-in">
         <Wifi className="w-4 h-4" />
         <span>Connection restored. Live updates synchronized.</span>
       </aside>
@@ -48,7 +48,7 @@ export function OfflineIndicator() {
   }
 
   return (
-    <aside aria-label="Connection Warning" className="bg-amber-600 text-white px-4 py-2 text-center text-sm font-medium flex items-center justify-center gap-2 shadow-md">
+    <aside aria-label="Connection Warning" className="bg-amber-600 text-white px-4 py-2 text-center text-sm font-medium flex items-center justify-center gap-2 border-b border-amber-700">
       <WifiOff className="w-4 h-4 animate-pulse" />
       <span>You are currently offline. Viewing cached app shell. Sensitive changes require a live internet connection.</span>
     </aside>

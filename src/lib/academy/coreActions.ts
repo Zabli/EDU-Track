@@ -3,6 +3,12 @@
 import { createClient } from '@/lib/supabase/server';
 import { getAuthenticatedUser } from '@/lib/auth/session';
 import { assertAcademyAccess } from '@/lib/auth/rbac';
+import {
+  isValidBformCnic,
+  isValidPakistaniMobile,
+  normalizeBformCnic,
+  normalizePakistaniMobile,
+} from '@/lib/formatters/studentFields';
 import { revalidatePath } from 'next/cache';
 
 export interface CoreActionResult {
@@ -93,6 +99,112 @@ export async function createBatch(formData: FormData): Promise<CoreActionResult>
 /**
  * Enroll a new student into the academy and assign to initial batch.
  */
+interface ValidatedStudentFields {
+  name: string;
+  className: string;
+  parentName: string;
+  parentPhone: string;
+  parentPhone2: string | null;
+  studentPhone: string | null;
+  documentsStatus: 'complete' | 'pending';
+  bformCnic: string | null;
+  email: string | null;
+  address: string | null;
+}
+
+function validateAndNormalizeStudentInputs(
+  formData: FormData
+): { ok: true; data: ValidatedStudentFields } | { ok: false; message: string } {
+  const name = formData.get('name')?.toString().trim() || '';
+  const className = formData.get('className')?.toString().trim() || '';
+  const parentName = formData.get('parentName')?.toString().trim() || '';
+  const rawParentPhone = formData.get('parentPhone')?.toString().trim() || '';
+  const rawParentPhone2 = formData.get('parentPhone2')?.toString().trim() || '';
+  const rawStudentPhone = formData.get('studentPhone')?.toString().trim() || '';
+  const rawDocsStatus = formData.get('documentsStatus')?.toString().trim() || 'pending';
+  const rawBform =
+    formData.get('bformCnic')?.toString().trim() ||
+    formData.get('cnic')?.toString().trim() ||
+    '';
+  const email = formData.get('email')?.toString().trim().toLowerCase() || null;
+  const address = formData.get('address')?.toString().trim() || null;
+
+  if (!name || !className || !parentName || !rawParentPhone) {
+    return {
+      ok: false,
+      message: 'Student Full Name, Grade/Class, Guardian Name, and Guardian Phone are all required.',
+    };
+  }
+
+  if (!isValidPakistaniMobile(rawParentPhone)) {
+    return {
+      ok: false,
+      message: 'Guardian Phone must be a valid Pakistani mobile number (03XX-XXXXXXX).',
+    };
+  }
+  const parentPhone = normalizePakistaniMobile(rawParentPhone);
+
+  let parentPhone2: string | null = null;
+  if (rawParentPhone2) {
+    if (!isValidPakistaniMobile(rawParentPhone2)) {
+      return {
+        ok: false,
+        message: 'Second Parent Phone must be a valid Pakistani mobile number (03XX-XXXXXXX).',
+      };
+    }
+    parentPhone2 = normalizePakistaniMobile(rawParentPhone2);
+  }
+
+  let studentPhone: string | null = null;
+  if (rawStudentPhone) {
+    if (!isValidPakistaniMobile(rawStudentPhone)) {
+      return {
+        ok: false,
+        message: 'Student Phone must be a valid Pakistani mobile number (03XX-XXXXXXX).',
+      };
+    }
+    studentPhone = normalizePakistaniMobile(rawStudentPhone);
+  }
+
+  const documentsStatus: 'complete' | 'pending' =
+    rawDocsStatus === 'complete' ? 'complete' : 'pending';
+
+  const normalizedBform = rawBform ? normalizeBformCnic(rawBform) : '';
+  if (normalizedBform && !isValidBformCnic(normalizedBform)) {
+    return {
+      ok: false,
+      message: 'B-form / CNIC Number must be 13 digits (XXXXX-XXXXXXX-X).',
+    };
+  }
+
+  if (documentsStatus === 'complete' && !normalizedBform) {
+    return {
+      ok: false,
+      message:
+        'B-form / CNIC Number (13 digits) is required when Documents Status is Complete. Choose Pending if not available yet.',
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      name,
+      className,
+      parentName,
+      parentPhone,
+      parentPhone2,
+      studentPhone,
+      documentsStatus,
+      bformCnic: normalizedBform || null,
+      email,
+      address,
+    },
+  };
+}
+
+/**
+ * Enroll a new student and optionally assign to a batch.
+ */
 export async function enrollStudent(formData: FormData): Promise<CoreActionResult> {
   const user = await getAuthenticatedUser();
   if (!user || (!user.academyId && user.platformRole !== 'platform_admin')) {
@@ -105,44 +217,87 @@ export async function enrollStudent(formData: FormData): Promise<CoreActionResul
       : user.academyId!;
   assertAcademyAccess(user, academyId);
 
-  const name = formData.get('name')?.toString().trim();
-  const className = formData.get('className')?.toString().trim();
-  const cnic = formData.get('cnic')?.toString().trim().replace(/[^0-9]/g, '') || null;
-  const email = formData.get('email')?.toString().trim().toLowerCase() || null;
-  const parentName = formData.get('parentName')?.toString().trim() || null;
-  const parentPhone = formData.get('parentPhone')?.toString().trim() || null;
-  const address = formData.get('address')?.toString().trim() || null;
-  const batchId = formData.get('batchId')?.toString().trim() || null;
-
-  if (!name || !className || !parentName || !parentPhone) {
-    return {
-      success: false,
-      message: 'Student Full Name, Grade/Class, Guardian Name, and Guardian Phone are all required.',
-    };
+  const parsed = validateAndNormalizeStudentInputs(formData);
+  if (!parsed.ok) {
+    return { success: false, message: parsed.message };
   }
+
+  const {
+    name,
+    className,
+    parentName,
+    parentPhone,
+    parentPhone2,
+    studentPhone,
+    documentsStatus,
+    bformCnic,
+    email,
+    address,
+  } = parsed.data;
+  const batchId = formData.get('batchId')?.toString().trim() || null;
 
   const supabase = createClient();
 
-  // Insert student record
+  if (bformCnic) {
+    const { data: existingCnic } = await supabase
+      .from('student_private_records')
+      .select('student_id')
+      .eq('academy_id', academyId)
+      .eq('bform_cnic', bformCnic)
+      .maybeSingle();
+
+    if (existingCnic) {
+      return {
+        success: false,
+        message: 'A student with this B-form / CNIC is already registered in this academy.',
+      };
+    }
+  }
+
+  // Insert student record without writing CNIC into public.students
   const { data: newStudent, error: studentErr } = await supabase
     .from('students')
     .insert({
       academy_id: academyId,
       name,
       class_name: className,
-      cnic,
       email,
       parent_name: parentName,
       parent_phone: parentPhone,
+      parent_phone2: parentPhone2,
+      student_phone: studentPhone,
+      documents_status: documentsStatus,
       address,
       status: 'active',
       is_verified: false,
     })
-    .select('id')
+    .select('*')
     .single();
 
   if (studentErr || !newStudent) {
     return { success: false, message: studentErr?.message || 'Failed to enroll student.' };
+  }
+
+  // Store B-form / CNIC in owner-only private table
+  if (bformCnic) {
+    const { error: privErr } = await supabase
+      .from('student_private_records')
+      .insert({
+        student_id: newStudent.id,
+        academy_id: academyId,
+        bform_cnic: bformCnic,
+      });
+
+    if (privErr) {
+      await supabase.from('students').delete().eq('id', newStudent.id);
+      const isUnique = privErr.code === '23505' || privErr.message.toLowerCase().includes('unique');
+      return {
+        success: false,
+        message: isUnique
+          ? 'A student with this B-form / CNIC is already registered in this academy.'
+          : privErr.message || 'Failed to save student B-form / CNIC.',
+      };
+    }
   }
 
   // If a batch was selected, link student to batch
@@ -161,7 +316,7 @@ export async function enrollStudent(formData: FormData): Promise<CoreActionResul
   return {
     success: true,
     message: `Student "${name}" enrolled successfully!`,
-    data: newStudent,
+    data: { ...newStudent, bform_cnic: bformCnic },
   };
 }
 
@@ -218,23 +373,26 @@ export async function updateStudent(formData: FormData): Promise<CoreActionResul
   }
 
   const studentId = formData.get('studentId')?.toString().trim();
-  const name = formData.get('name')?.toString().trim();
-  const className = formData.get('className')?.toString().trim();
-  const cnic = formData.get('cnic')?.toString().trim().replace(/[^0-9]/g, '') || null;
-  const email = formData.get('email')?.toString().trim().toLowerCase() || null;
-  const parentName = formData.get('parentName')?.toString().trim() || null;
-  const parentPhone = formData.get('parentPhone')?.toString().trim() || null;
-
   if (!studentId) {
     return { success: false, message: 'Student ID is required.' };
   }
 
-  if (!name || !className || !parentName || !parentPhone) {
-    return {
-      success: false,
-      message: 'Student Full Name, Grade/Class, Guardian Name, and Guardian Phone are all required.',
-    };
+  const parsed = validateAndNormalizeStudentInputs(formData);
+  if (!parsed.ok) {
+    return { success: false, message: parsed.message };
   }
+
+  const {
+    name,
+    className,
+    parentName,
+    parentPhone,
+    parentPhone2,
+    studentPhone,
+    documentsStatus,
+    bformCnic,
+    email,
+  } = parsed.data;
 
   const supabase = createClient();
   const { data: existing } = await supabase
@@ -249,16 +407,37 @@ export async function updateStudent(formData: FormData): Promise<CoreActionResul
 
   assertAcademyAccess(user, existing.academy_id);
 
+  if (bformCnic) {
+    const { data: duplicateCnic } = await supabase
+      .from('student_private_records')
+      .select('student_id')
+      .eq('academy_id', existing.academy_id)
+      .eq('bform_cnic', bformCnic)
+      .neq('student_id', studentId)
+      .maybeSingle();
+
+    if (duplicateCnic) {
+      return {
+        success: false,
+        message: 'Another student in this academy already uses this B-form / CNIC number.',
+      };
+    }
+  }
+
+  const nowIso = new Date().toISOString();
   const { data: updated, error } = await supabase
     .from('students')
     .update({
       name,
       class_name: className,
-      cnic,
+      cnic: null,
       email,
       parent_name: parentName,
       parent_phone: parentPhone,
-      updated_at: new Date().toISOString(),
+      parent_phone2: parentPhone2,
+      student_phone: studentPhone,
+      documents_status: documentsStatus,
+      updated_at: nowIso,
     })
     .eq('id', studentId)
     .select('*')
@@ -268,13 +447,43 @@ export async function updateStudent(formData: FormData): Promise<CoreActionResul
     return { success: false, message: error?.message || 'Failed to update student record.' };
   }
 
+  if (bformCnic) {
+    const { error: privErr } = await supabase
+      .from('student_private_records')
+      .upsert(
+        {
+          student_id: studentId,
+          academy_id: existing.academy_id,
+          bform_cnic: bformCnic,
+          updated_at: nowIso,
+        },
+        { onConflict: 'student_id' }
+      );
+
+    if (privErr) {
+      const isUnique = privErr.code === '23505' || privErr.message.toLowerCase().includes('unique');
+      return {
+        success: false,
+        message: isUnique
+          ? 'Another student in this academy already uses this B-form / CNIC number.'
+          : privErr.message || 'Failed to update B-form / CNIC.',
+      };
+    }
+  } else {
+    await supabase
+      .from('student_private_records')
+      .delete()
+      .eq('student_id', studentId)
+      .eq('academy_id', existing.academy_id);
+  }
+
   revalidatePath('/owner');
   revalidatePath('/owner/students');
 
   return {
     success: true,
     message: `Student "${name}" updated successfully.`,
-    data: updated,
+    data: { ...updated, bform_cnic: bformCnic },
   };
 }
 

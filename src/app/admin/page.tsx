@@ -83,7 +83,7 @@ export default async function PlatformAdminDashboard() {
 
         <Link
           href="/admin/academies"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-normal text-white bg-stripe-primary hover:bg-stripe-primary-deep active:bg-stripe-primary-press shadow-stripe-1 transition-all min-h-[42px]"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-stripe-primary text-sm font-medium text-white bg-stripe-primary hover:bg-stripe-primary-deep active:bg-stripe-primary-press transition-colors min-h-[42px]"
         >
           <Building2 className="w-4 h-4" />
           <span>Manage All Academies</span>
@@ -95,13 +95,13 @@ export default async function PlatformAdminDashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
         <Link
           href="/admin/academies"
-          className="bg-white p-6 sm:p-7 rounded-2xl border border-stripe-hairline shadow-stripe-1 hover:shadow-stripe-2 hover:border-amber-300 transition-all block group"
+          className="bg-white p-6 sm:p-7 rounded-lg border border-stripe-hairline hover:border-amber-300 transition-colors block group"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-stripe-ink-mute">
               Pending Academies
             </span>
-            <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+            <div className="w-11 h-11 rounded-lg border border-amber-200 bg-amber-50 text-amber-600 flex items-center justify-center">
               <Clock className="w-5 h-5" />
             </div>
           </div>
@@ -116,13 +116,13 @@ export default async function PlatformAdminDashboard() {
 
         <Link
           href="/admin/academies"
-          className="bg-white p-6 sm:p-7 rounded-2xl border border-stripe-hairline shadow-stripe-1 hover:shadow-stripe-2 hover:border-stripe-primary/40 transition-all block group"
+          className="bg-white p-6 sm:p-7 rounded-lg border border-stripe-hairline hover:border-stripe-primary transition-colors block group"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-stripe-ink-mute">
               Active Academies
             </span>
-            <div className="w-11 h-11 rounded-xl bg-stripe-primary-tint text-stripe-primary flex items-center justify-center group-hover:scale-105 transition-transform">
+            <div className="w-11 h-11 rounded-lg border border-indigo-200 bg-stripe-primary-tint text-stripe-primary flex items-center justify-center">
               <Building2 className="w-5 h-5" />
             </div>
           </div>
@@ -135,12 +135,12 @@ export default async function PlatformAdminDashboard() {
           </p>
         </Link>
 
-        <div className="bg-white p-6 sm:p-7 rounded-2xl border border-stripe-hairline shadow-stripe-1">
+        <div className="bg-white p-6 sm:p-7 rounded-lg border border-stripe-hairline">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-stripe-ink-mute">
               Platform Role
             </span>
-            <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+            <div className="w-11 h-11 rounded-lg border border-purple-200 bg-purple-50 text-purple-600 flex items-center justify-center">
               <ShieldCheck className="w-5 h-5" />
             </div>
           </div>
@@ -148,12 +148,12 @@ export default async function PlatformAdminDashboard() {
           <p className="mt-2 text-xs text-stripe-ink-mute">Platform-wide permissions enabled</p>
         </div>
 
-        <div className="bg-white p-6 sm:p-7 rounded-2xl border border-stripe-hairline shadow-stripe-1">
+        <div className="bg-white p-6 sm:p-7 rounded-lg border border-stripe-hairline">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-stripe-ink-mute">
               Security Enforced
             </span>
-            <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-11 h-11 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5" />
             </div>
           </div>
@@ -163,7 +163,7 @@ export default async function PlatformAdminDashboard() {
       </div>
 
       {/* Pending Requests Queue */}
-      <div className="bg-white rounded-2xl border border-stripe-hairline p-6 sm:p-7 shadow-stripe-1">
+      <div className="bg-white rounded-lg border border-stripe-hairline p-6 sm:p-7">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
           <div>
             <h2 className="text-lg font-normal text-stripe-ink">
@@ -183,7 +183,7 @@ export default async function PlatformAdminDashboard() {
         </div>
 
         {!pendingRequests || pendingRequests.length === 0 ? (
-          <div className="text-center py-12 text-stripe-ink-mute text-sm border border-dashed border-stripe-hairline rounded-xl bg-stripe-canvas-soft/50">
+          <div className="text-center py-12 text-stripe-ink-mute text-sm border border-dashed border-stripe-hairline rounded-lg bg-stripe-canvas-soft/50">
             <Clock className="w-10 h-10 text-slate-300 mx-auto mb-3" />
             <p className="font-medium text-stripe-ink-secondary">
               No academy registration requests currently pending review.
@@ -211,7 +211,7 @@ export default async function PlatformAdminDashboard() {
                   </span>
                   <Link
                     href="/admin/academies"
-                    className="px-4 py-1.5 rounded-full text-xs font-normal bg-stripe-primary-tint text-stripe-primary-deep hover:bg-stripe-primary hover:text-white transition-colors"
+                    className="px-4 py-1.5 rounded-lg border border-indigo-200 text-xs font-medium bg-stripe-primary-tint text-stripe-primary-deep hover:bg-stripe-primary hover:text-white transition-colors"
                   >
                     Review
                   </Link>

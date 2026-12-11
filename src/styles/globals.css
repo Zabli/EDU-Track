@@ -23,6 +23,15 @@ body {
     color: #64748b;
     opacity: 1;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--brand-primary, #533afd);
+    outline-offset: 2px;
+  }
 }
 
 .tabular-nums {

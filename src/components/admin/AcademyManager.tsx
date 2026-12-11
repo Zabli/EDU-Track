@@ -407,7 +407,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
       {/* Feedback banner */}
       {feedback && (
         <div
-          className={`p-4 rounded-xl border text-sm flex items-start gap-3 shadow-sm ${
+          className={`p-4 rounded-lg border text-sm flex items-start gap-3 ${
             feedback.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -420,6 +420,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
           )}
           <span className="flex-1 leading-relaxed font-medium">{feedback.message}</span>
           <button
+            type="button"
             onClick={() => setFeedback(null)}
             className="text-slate-400 hover:text-slate-600 p-0.5"
           >
@@ -429,7 +430,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
       )}
 
       {/* Top Header & Actions */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white p-4 sm:p-5 rounded-lg border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex-1">
           <h2 className="text-base font-bold text-slate-900">Platform Academy Control Center</h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -439,8 +440,9 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-blue-800 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 transition-colors"
           >
             <Plus className="w-4 h-4" />
             Add &amp; Approve Academy
@@ -452,17 +454,18 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => setActiveTab('active')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors ${
+            className={`px-4 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors ${
               activeTab === 'active'
-                ? 'bg-blue-700 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-blue-800 bg-blue-700 text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
             }`}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
             Active Academies
             <span
-              className={`ml-1 px-1.5 py-0.5 rounded-full text-2xs font-bold ${
+              className={`ml-1 px-1.5 py-0.5 rounded-md text-2xs font-bold ${
                 activeTab === 'active' ? 'bg-blue-900/40 text-white' : 'bg-slate-200 text-slate-800'
               }`}
             >
@@ -471,17 +474,18 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('pending')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors ${
+            className={`px-4 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors ${
               activeTab === 'pending'
-                ? 'bg-blue-700 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-blue-800 bg-blue-700 text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
             Pending Approvals
             <span
-              className={`ml-1 px-1.5 py-0.5 rounded-full text-2xs font-bold ${
+              className={`ml-1 px-1.5 py-0.5 rounded-md text-2xs font-bold ${
                 activeTab === 'pending' ? 'bg-blue-900/40 text-white' : 'bg-amber-100 text-amber-900'
               }`}
             >
@@ -490,17 +494,18 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('suspended')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors ${
+            className={`px-4 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors ${
               activeTab === 'suspended'
-                ? 'bg-blue-700 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-blue-800 bg-blue-700 text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5" />
             Suspended Academies
             <span
-              className={`ml-1 px-1.5 py-0.5 rounded-full text-2xs font-bold ${
+              className={`ml-1 px-1.5 py-0.5 rounded-md text-2xs font-bold ${
                 activeTab === 'suspended' ? 'bg-blue-900/40 text-white' : 'bg-slate-200 text-slate-800'
               }`}
             >
@@ -509,11 +514,12 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('history')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors ${
+            className={`px-4 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors ${
               activeTab === 'history'
-                ? 'bg-blue-700 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-blue-800 bg-blue-700 text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
             }`}
           >
             History ({processedRequests.length})
@@ -529,7 +535,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search academy or code..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
         )}
@@ -537,8 +543,8 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* Tab: Active Academies */}
       {activeTab === 'active' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+          <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-slate-900">
               Active Operating Academies ({activeAcademies.length})
             </h3>
@@ -580,7 +586,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                       <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-blue-50 text-blue-800 border border-blue-200">
                         {acad.academy_code}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-emerald-100 text-emerald-800">
+                      <span className="px-2 py-0.5 rounded-md border border-emerald-200 text-2xs font-semibold bg-emerald-50 text-emerald-800">
                         Active
                       </span>
                       {acad.primary_color && (
@@ -624,11 +630,12 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                   {/* Action Controls */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
                     <button
+                      type="button"
                       onClick={() => {
                         setEditingAcademy(acad);
                         setEditLogoUrl(acad.logo_url || null);
                       }}
-                      className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors flex items-center gap-1.5"
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors flex items-center gap-1.5"
                       title="Edit Academy Details & Branding"
                     >
                       <Edit3 className="w-3.5 h-3.5 text-slate-600" />
@@ -636,8 +643,9 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => setResetPasswordAcademy(acad)}
-                      className="px-3 py-1.5 rounded-xl border border-blue-200 text-xs font-semibold text-blue-700 hover:bg-blue-50 transition-colors flex items-center gap-1.5"
+                      className="px-3 py-1.5 rounded-lg border border-blue-200 text-xs font-semibold text-blue-700 hover:bg-blue-50 transition-colors flex items-center gap-1.5"
                       title="Reset Principal Password Directly"
                     >
                       <KeyRound className="w-3.5 h-3.5" />
@@ -645,16 +653,18 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => handleToggleSuspension(acad.id, 'active')}
                       disabled={loadingId === acad.id}
-                      className="px-3 py-1.5 rounded-xl border border-amber-200 text-xs font-semibold text-amber-700 hover:bg-amber-50 transition-colors disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg border border-amber-200 text-xs font-semibold text-amber-700 hover:bg-amber-50 transition-colors disabled:opacity-50"
                     >
                       Suspend
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => setDeletingAcademy(acad)}
-                      className="px-3 py-1.5 rounded-xl border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors flex items-center gap-1.5"
+                      className="px-3 py-1.5 rounded-lg border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors flex items-center gap-1.5"
                       title="Completely Remove & Delete Academy"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -670,7 +680,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* Tab: Pending Approvals */}
       {activeTab === 'pending' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">
               Pending Academy Applications ({pendingRequests.length})
@@ -698,7 +708,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                         <span className="text-base font-bold text-slate-900">
                           {req.academy_name}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-amber-100 text-amber-800">
+                        <span className="px-2 py-0.5 rounded-md border border-amber-200 text-2xs font-semibold bg-amber-50 text-amber-800">
                           Pending Review
                         </span>
                       </div>
@@ -730,16 +740,18 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
                     <div className="flex items-center gap-2 shrink-0">
                       <button
+                        type="button"
                         onClick={() => handleReject(req.id)}
                         disabled={loadingId === req.id}
-                        className="px-3.5 py-1.5 rounded-xl border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors disabled:opacity-50"
+                        className="px-3.5 py-1.5 rounded-lg border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors disabled:opacity-50"
                       >
                         Reject
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleApprove(req.id)}
                         disabled={loadingId === req.id}
-                        className="px-4 py-1.5 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                        className="px-4 py-1.5 rounded-lg border border-blue-800 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 transition-colors disabled:opacity-50 flex items-center gap-1.5"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         {loadingId === req.id ? 'Approving...' : 'Approve & Activate'}
@@ -755,7 +767,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* Tab: Suspended Academies */}
       {activeTab === 'suspended' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">
               Suspended Academies ({suspendedAcademies.length})
@@ -779,7 +791,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                   className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-amber-50/20"
                 >
                   <div>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       {acad.logo_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -796,7 +808,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                       <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
                         {acad.academy_code}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-rose-100 text-rose-800">
+                      <span className="px-2 py-0.5 rounded-md border border-rose-200 text-2xs font-semibold bg-rose-50 text-rose-800">
                         Suspended
                       </span>
                     </div>
@@ -805,27 +817,30 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
+                      type="button"
                       onClick={() => {
                         setEditingAcademy(acad);
                         setEditLogoUrl(acad.logo_url || null);
                       }}
-                      className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors flex items-center gap-1.5"
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors flex items-center gap-1.5"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Edit
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleToggleSuspension(acad.id, 'suspended')}
                       disabled={loadingId === acad.id}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-colors disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg border border-emerald-700 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-50"
                     >
                       Reactivate Academy
                     </button>
                     <button
+                      type="button"
                       onClick={() => setDeletingAcademy(acad)}
-                      className="px-3 py-1.5 rounded-xl border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors"
+                      className="px-3 py-1.5 rounded-lg border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors inline-flex items-center gap-1.5"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       Delete
@@ -840,7 +855,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* Tab: Processed History */}
       {activeTab === 'history' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
           <div className="p-5 border-b border-slate-100">
             <h3 className="text-sm font-bold text-slate-900">
               Processed Applications History ({processedRequests.length})
@@ -854,17 +869,17 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
           ) : (
             <div className="divide-y divide-slate-100">
               {processedRequests.map((req) => (
-                <div key={req.id} className="p-5 flex items-center justify-between">
+                <div key={req.id} className="p-5 flex items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-sm text-slate-900">
                         {req.academy_name}
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-2xs font-bold ${
+                        className={`px-2 py-0.5 rounded-md border text-2xs font-bold ${
                           req.status === 'approved'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-rose-100 text-rose-800'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            : 'bg-rose-50 border-rose-200 text-rose-800'
                         }`}
                       >
                         {req.status.toUpperCase()}
@@ -891,8 +906,8 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* MODAL 1: Add New Academy & Owner (Direct Creation + Instant Approval) */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-slate-200 my-8">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg max-w-xl w-full p-6 shadow-sm border border-slate-200 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
               <div className="flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-blue-700" />
@@ -1056,14 +1071,14 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 border border-slate-200 text-xs font-semibold text-slate-600 rounded-xl hover:bg-slate-50 transition-colors"
+                  className="px-4 py-2 border border-slate-200 text-xs font-semibold text-slate-600 rounded-lg hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-5 py-2 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-xl shadow-sm transition-colors disabled:opacity-50 flex items-center gap-2"
+                  className="px-5 py-2 border border-blue-800 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
                   {actionLoading ? 'Creating...' : 'Create & Activate Academy'}
                 </button>
@@ -1075,9 +1090,9 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* MODAL 2: Credentials & Temporary Password Dialog (Shown after approval or creation) */}
       {createdCredentials && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 text-center">
-            <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-sm border border-slate-200 text-center">
+            <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 text-emerald-600 rounded-lg flex items-center justify-center mx-auto mb-4">
               <CheckCircle2 className="w-7 h-7" />
             </div>
             <h3 className="text-lg font-bold text-slate-900">
@@ -1090,7 +1105,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
             </p>
 
             {/* Clear Temporary Password Box with Copy Button & One-Time Safety Note */}
-            <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl text-left">
+            <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-left">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <span className="text-2xs font-bold uppercase tracking-wider text-amber-800 block">
@@ -1108,7 +1123,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                     setCopiedPassword(true);
                     setTimeout(() => setCopiedPassword(false), 2500);
                   }}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-colors"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-700 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition-colors"
                 >
                   {copiedPassword ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedPassword ? 'Copied!' : 'Copy'}
@@ -1122,7 +1137,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
               </p>
             </div>
 
-            <div className="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200 text-left font-mono text-xs space-y-2">
+            <div className="mt-4 p-4 bg-slate-50 rounded-lg border border-slate-200 text-left font-mono text-xs space-y-2">
               <div>
                 <span className="text-slate-400 font-sans block text-2xs uppercase">Academy Name</span>
                 <span className="font-bold text-slate-900">{createdCredentials.academyName}</span>
@@ -1150,7 +1165,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                   const payload = `Academy: ${createdCredentials.academyName}\nCode: ${createdCredentials.academyCode}\nEmail: ${createdCredentials.email}\nTemporary Password: ${createdCredentials.password || 'Admin@12345'}\nLogin URL: /login`;
                   copyToClipboard(payload);
                 }}
-                className="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-800 text-white hover:bg-slate-900 flex items-center gap-1.5 transition-colors"
+                className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-800 bg-slate-800 text-white hover:bg-slate-900 flex items-center gap-1.5 transition-colors"
               >
                 {copiedText ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                 {copiedText ? 'All Copied!' : 'Copy All Credentials'}
@@ -1159,7 +1174,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
               <button
                 type="button"
                 onClick={() => setCreatedCredentials(null)}
-                className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
+                className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 Done
               </button>
@@ -1170,8 +1185,8 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* MODAL 3: Edit Academy Information & Branding */}
       {editingAcademy && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-slate-200 my-8">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg max-w-xl w-full p-6 shadow-sm border border-slate-200 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
               <div className="flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-blue-700" />
@@ -1327,14 +1342,14 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                 <button
                   type="button"
                   onClick={() => setEditingAcademy(null)}
-                  className="px-4 py-2 border border-slate-200 text-xs font-semibold text-slate-600 rounded-xl hover:bg-slate-50 transition-colors"
+                  className="px-4 py-2 border border-slate-200 text-xs font-semibold text-slate-600 rounded-lg hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-5 py-2 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-xl shadow-sm transition-colors disabled:opacity-50"
+                  className="px-5 py-2 border border-blue-800 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors disabled:opacity-50"
                 >
                   {actionLoading ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -1346,14 +1361,15 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* MODAL 4: Reset Password Directly */}
       {resetPasswordAcademy && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-sm border border-slate-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
               <div className="flex items-center gap-2">
                 <KeyRound className="w-5 h-5 text-blue-700" />
                 <h3 className="text-base font-bold text-slate-900">Reset Principal Password</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setResetPasswordAcademy(null)}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
@@ -1361,7 +1377,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
               </button>
             </div>
 
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 mb-4 space-y-1">
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-900 mb-4 space-y-1">
               <div>
                 <strong>Academy:</strong> {resetPasswordAcademy.name} ({resetPasswordAcademy.academy_code})
               </div>
@@ -1408,14 +1424,14 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                 <button
                   type="button"
                   onClick={() => setResetPasswordAcademy(null)}
-                  className="px-4 py-2 border border-slate-200 text-xs font-semibold text-slate-600 rounded-xl hover:bg-slate-50 transition-colors"
+                  className="px-4 py-2 border border-slate-200 text-xs font-semibold text-slate-600 rounded-lg hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-5 py-2 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-xl shadow-sm transition-colors disabled:opacity-50"
+                  className="px-5 py-2 border border-blue-800 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors disabled:opacity-50"
                 >
                   {actionLoading ? 'Updating...' : 'Set New Password'}
                 </button>
@@ -1427,9 +1443,9 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
 
       {/* MODAL 5: Delete Academy Confirmation (Permanently Remove) */}
       {deletingAcademy && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-rose-200 text-center">
-            <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-sm border border-rose-200 text-center">
+            <div className="w-12 h-12 bg-rose-50 border border-rose-200 text-rose-600 rounded-lg flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-7 h-7" />
             </div>
             <h3 className="text-lg font-bold text-slate-900">Completely Remove Academy?</h3>
@@ -1437,7 +1453,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
               Warning: This action is permanent and cannot be undone.
             </p>
 
-            <div className="my-4 p-3 bg-rose-50 rounded-xl border border-rose-200 text-left text-xs text-slate-700 space-y-1">
+            <div className="my-4 p-3 bg-rose-50 rounded-lg border border-rose-200 text-left text-xs text-slate-700 space-y-1">
               <p>
                 <strong>Academy:</strong> {deletingAcademy.name}
               </p>
@@ -1453,7 +1469,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
               <button
                 type="button"
                 onClick={() => setDeletingAcademy(null)}
-                className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
+                className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 Cancel
               </button>
@@ -1461,7 +1477,7 @@ export function AcademyManager({ initialRequests, initialAcademies }: Props) {
                 type="button"
                 onClick={handleDeleteAcademyConfirm}
                 disabled={actionLoading}
-                className="px-5 py-2 text-xs font-bold rounded-xl text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                className="px-5 py-2 text-xs font-bold rounded-lg border border-rose-700 text-white bg-rose-600 hover:bg-rose-700 transition-colors disabled:opacity-50 flex items-center gap-1.5"
               >
                 <Trash2 className="w-4 h-4" />
                 {actionLoading ? 'Deleting...' : 'Yes, Delete Completely'}

@@ -156,7 +156,7 @@ export function TestManager({
       {/* Notifications */}
       {message && (
         <div
-          className={`p-4 rounded-xl text-sm flex items-center gap-2 ${
+          className={`p-4 rounded-lg text-sm flex items-center gap-2 ${
             message.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -172,7 +172,7 @@ export function TestManager({
       )}
 
       {/* Header Bar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-lg border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
@@ -203,8 +203,9 @@ export function TestManager({
         </div>
 
         <button
+          type="button"
           onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-700 transition"
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-700 bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition"
         >
           <Plus className="w-4 h-4" />
           Create Test
@@ -214,25 +215,25 @@ export function TestManager({
       {/* Tests Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filteredTests.length === 0 ? (
-          <div className="col-span-full bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400 text-sm">
-            No tests created matching the selected criteria. Click "Create Test" to schedule one.
+          <div className="col-span-full bg-white rounded-lg border border-slate-200 p-12 text-center text-slate-500 text-sm">
+            No tests created matching the selected criteria. Click &quot;Create Test&quot; to schedule one.
           </div>
         ) : (
           filteredTests.map((test) => (
             <div
               key={test.id}
-              className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-slate-300 transition flex flex-col justify-between"
+              className="bg-white rounded-lg border border-slate-200 p-5 hover:border-slate-300 transition flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200">
                     {test.subject}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-semibold capitalize ${
                       test.status === 'published'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-amber-50 border-amber-200 text-amber-800'
                     }`}
                   >
                     {test.status === 'published' ? (
@@ -278,7 +279,7 @@ export function TestManager({
 
                 <Link
                   href={`${basePath}/${test.id}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold shadow hover:bg-emerald-700 transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
                   Enter Marks
@@ -291,8 +292,8 @@ export function TestManager({
 
       {/* Create Test Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 w-full max-w-lg p-6">
             <h3 className="font-bold text-slate-900 text-lg mb-1">Schedule New Test</h3>
             <p className="text-xs text-slate-500 mb-5">
               Create an evaluation test for an assigned class. You can record marks and publish results anytime.
@@ -401,7 +402,7 @@ export function TestManager({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-lg bg-emerald-600 px-5 py-2 text-xs font-semibold text-white shadow hover:bg-emerald-700 transition disabled:opacity-50"
+                  className="rounded-lg border border-emerald-700 bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-50"
                 >
                   {submitting ? 'Creating...' : 'Create Test'}
                 </button>

@@ -444,7 +444,10 @@ export async function acceptTeacherInvitation(formData: FormData): Promise<Onboa
 /**
  * Principal action: Approve pending student registration whose email was unverified.
  */
-export async function approvePendingStudent(studentId: string): Promise<OnboardingResult> {
+export async function approvePendingStudent(
+  studentId: string,
+  notes?: string
+): Promise<OnboardingResult> {
   const user = await getAuthenticatedUser();
   if (!user || (!user.academyId && user.platformRole !== 'platform_admin')) {
     return { success: false, message: 'Unauthorized: Owner access required.' };
@@ -464,25 +467,47 @@ export async function approvePendingStudent(studentId: string): Promise<Onboardi
   }
 
   // Enforce multi-tenant authorization
-  assertAcademyAccess(user, student.academy_id);
+  try {
+    assertAcademyAccess(user, student.academy_id);
+  } catch (err: any) {
+    return { success: false, message: err?.message || 'Unauthorized: Owner access required.' };
+  }
 
   if (!student.linked_user_id) {
     return { success: false, message: 'This student has not yet claimed their account.' };
   }
 
+  const nowIso = new Date().toISOString();
+
   // Activate profile
-  await supabase
+  const { error: profileErr } = await supabase
     .from('profiles')
-    .update({ account_status: 'active' })
+    .update({ account_status: 'active', updated_at: nowIso })
     .eq('id', student.linked_user_id);
 
-  // Mark student as verified
-  await supabase
+  if (profileErr) {
+    return { success: false, message: profileErr.message || 'Failed to activate student login profile.' };
+  }
+
+  // Keep is_verified as the access gate while recording claim_status & audit history
+  const { error: studentErr } = await supabase
     .from('students')
-    .update({ is_verified: true })
+    .update({
+      is_verified: true,
+      claim_status: 'approved',
+      claim_reviewed_by: user.userId,
+      claim_reviewed_at: nowIso,
+      claim_review_notes: notes?.trim() || null,
+      updated_at: nowIso,
+    })
     .eq('id', studentId);
 
+  if (studentErr) {
+    return { success: false, message: studentErr.message || 'Failed to save student claim approval.' };
+  }
+
   revalidatePath('/owner');
+  revalidatePath('/owner/students');
   revalidatePath('/owner/students/pending');
 
   return {
@@ -494,7 +519,10 @@ export async function approvePendingStudent(studentId: string): Promise<Onboardi
 /**
  * Principal action: Reject suspicious or incorrect student account claim.
  */
-export async function rejectPendingStudent(studentId: string): Promise<OnboardingResult> {
+export async function rejectPendingStudent(
+  studentId: string,
+  reason?: string
+): Promise<OnboardingResult> {
   const user = await getAuthenticatedUser();
   if (!user || (!user.academyId && user.platformRole !== 'platform_admin')) {
     return { success: false, message: 'Unauthorized: Owner access required.' };
@@ -512,27 +540,50 @@ export async function rejectPendingStudent(studentId: string): Promise<Onboardin
     return { success: false, message: 'Student record not found.' };
   }
 
-  assertAcademyAccess(user, student.academy_id);
+  try {
+    assertAcademyAccess(user, student.academy_id);
+  } catch (err: any) {
+    return { success: false, message: err?.message || 'Unauthorized: Owner access required.' };
+  }
+
+  const nowIso = new Date().toISOString();
 
   // If there was a linked user, deactivate their profile
   if (student.linked_user_id) {
-    await supabase
+    const { error: profileErr } = await supabase
       .from('profiles')
-      .update({ account_status: 'suspended' })
+      .update({ account_status: 'suspended', updated_at: nowIso })
       .eq('id', student.linked_user_id);
+
+    if (profileErr) {
+      return { success: false, message: profileErr.message || 'Failed to suspend rejected claim login.' };
+    }
   }
 
-  // Reset student verification and unlink
-  await supabase
+  // Keep is_verified = false to block access while preserving rejection audit history
+  const { error: studentErr } = await supabase
     .from('students')
-    .update({ linked_user_id: null, is_verified: false })
+    .update({
+      linked_user_id: null,
+      is_verified: false,
+      claim_status: 'rejected',
+      claim_reviewed_by: user.userId,
+      claim_reviewed_at: nowIso,
+      claim_review_notes: reason?.trim() || null,
+      updated_at: nowIso,
+    })
     .eq('id', studentId);
 
+  if (studentErr) {
+    return { success: false, message: studentErr.message || 'Failed to record claim rejection.' };
+  }
+
   revalidatePath('/owner');
+  revalidatePath('/owner/students');
   revalidatePath('/owner/students/pending');
 
   return {
     success: true,
-    message: 'Pending claim rejected. Student record unlinked and reset.',
+    message: 'Student account claim rejected and login access blocked.',
   };
 }

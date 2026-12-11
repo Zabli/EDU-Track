@@ -264,6 +264,7 @@ export async function getPrincipalRemovalQueue(academyId: string) {
       status,
       principal_notes,
       created_at,
+      reviewed_by,
       reviewed_at,
       teacher_id,
       students (
@@ -285,5 +286,30 @@ export async function getPrincipalRemovalQueue(academyId: string) {
     return { success: false, message: error.message, requests: [] };
   }
 
-  return { success: true, requests: requests || [] };
+  const reviewerIds = Array.from(
+    new Set(
+      (requests || [])
+        .map((r: any) => r.reviewed_by as string | null)
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+
+  const reviewerMap = new Map<string, string>();
+  if (reviewerIds.length > 0) {
+    const { data: reviewers } = await supabase
+      .from('profiles')
+      .select('id, name')
+      .in('id', reviewerIds);
+
+    for (const rev of reviewers || []) {
+      if (rev.name) reviewerMap.set(rev.id, rev.name);
+    }
+  }
+
+  const enriched = (requests || []).map((r: any) => ({
+    ...r,
+    reviewed_by_name: r.reviewed_by ? reviewerMap.get(r.reviewed_by) || null : null,
+  }));
+
+  return { success: true, requests: enriched };
 }

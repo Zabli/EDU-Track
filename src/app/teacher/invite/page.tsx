@@ -59,7 +59,7 @@ function TeacherInviteForm() {
 
   if (!token) {
     return (
-      <div className="bg-white py-8 px-6 shadow-sm rounded-2xl border border-slate-200 text-center sm:px-10">
+      <div className="bg-white py-8 px-6 rounded-lg border border-slate-200 text-center sm:px-10">
         <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
         <h3 className="text-lg font-bold text-slate-900">Missing Invitation Token</h3>
         <p className="mt-2 text-sm text-slate-600">
@@ -76,8 +76,8 @@ function TeacherInviteForm() {
   }
 
   return (
-    <div className="bg-white py-8 px-6 shadow-sm rounded-2xl border border-slate-200 sm:px-10">
-      <div className="mb-6 rounded-xl bg-brand-primary-subtle border border-brand-primary-soft p-4 flex items-start gap-3">
+    <div className="bg-white py-8 px-6 rounded-lg border border-slate-200 sm:px-10">
+      <div className="mb-6 rounded-lg bg-brand-primary-subtle border border-brand-primary p-4 flex items-start gap-3">
         <ShieldCheck className="w-5 h-5 text-brand-primary shrink-0 mt-0.5" />
         <div className="text-xs text-slate-800 leading-relaxed">
           <strong>Official Teacher Onboarding:</strong> Set your credentials to accept this invitation. If you already have an EduTrack account with this email, your existing login will be securely linked to this academy.
@@ -85,7 +85,7 @@ function TeacherInviteForm() {
       </div>
 
       {success && (
-        <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
+        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
           <div className="text-sm text-emerald-800">
             Teacher workspace activated! Redirecting you to sign in...
@@ -94,7 +94,7 @@ function TeacherInviteForm() {
       )}
 
       {errorMessage && (
-        <div className="mb-6 rounded-xl bg-rose-50 border border-rose-200 p-4 flex items-start gap-3">
+        <div className="mb-6 rounded-lg bg-rose-50 border border-rose-200 p-4 flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
           <div className="text-sm text-rose-800">{errorMessage}</div>
         </div>
@@ -106,7 +106,7 @@ function TeacherInviteForm() {
             <label htmlFor="password" className="block text-sm font-medium text-slate-700">
               Create / Confirm Account Password
             </label>
-            <div className="mt-1 relative rounded-lg shadow-sm">
+            <div className="mt-1 relative rounded-lg">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                 <Lock className="h-5 w-5" />
               </div>
@@ -134,7 +134,7 @@ function TeacherInviteForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-primary shadow-sm transition-colors disabled:opacity-50 mt-2"
+            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg border border-brand-primary text-sm font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-primary transition-colors disabled:opacity-50 mt-2"
           >
             {loading ? 'Activating Workspace...' : 'Accept Invitation & Activate'}
             <ArrowRight className="w-4 h-4" />
@@ -159,7 +159,7 @@ export default function TeacherInvitePage() {
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <Link href="/" className="inline-flex items-center gap-2 mb-4">
-          <div className="w-12 h-12 rounded-2xl bg-brand-primary flex items-center justify-center text-white shadow-md">
+          <div className="w-12 h-12 rounded-lg bg-brand-primary flex items-center justify-center text-white">
             <GraduationCap className="w-7 h-7" />
           </div>
           <span className="text-2xl font-bold tracking-tight text-slate-900">EduTrack</span>

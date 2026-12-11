@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import { logoutAction } from '@/lib/auth/actions';
+import { OwnerSidebarNav } from './OwnerNavigation';
 
 interface NavItem {
   label: string;
@@ -108,35 +109,35 @@ export function DashboardShell({
     switch (role) {
       case 'platform_admin':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-stripe-primary-tint text-stripe-primary-deep">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md border border-indigo-200 text-xs font-medium bg-stripe-primary-tint text-stripe-primary-deep">
             <ShieldCheck className="w-3.5 h-3.5" />
             Platform Admin
           </span>
         );
       case 'owner':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-brand-primary-soft text-brand-primary border border-brand-primary-soft">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium bg-brand-primary-soft text-brand-primary border border-brand-primary">
             <Building2 className="w-3.5 h-3.5" />
             Academy Principal
           </span>
         );
       case 'teacher':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-brand-secondary-soft text-brand-secondary border border-brand-secondary-soft">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium bg-brand-secondary-soft text-brand-secondary border border-brand-secondary">
             <CalendarCheck2 className="w-3.5 h-3.5" />
             Teacher
           </span>
         );
       case 'student':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-brand-primary-soft text-brand-primary border border-brand-primary-soft">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium bg-brand-primary-soft text-brand-primary border border-brand-primary">
             <Users className="w-3.5 h-3.5" />
             Student
           </span>
         );
       default:
         return (
-          <span className="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-stripe-ink-secondary">
+          <span className="px-3 py-1 rounded-md border border-slate-200 text-xs font-medium bg-slate-100 text-stripe-ink-secondary">
             {role}
           </span>
         );
@@ -156,11 +157,11 @@ export function DashboardShell({
             <img
               src={academyLogoUrl}
               alt={academyName ? `${academyName} logo` : 'Academy logo'}
-              className="w-9 h-9 rounded-xl object-contain bg-white p-0.5 shrink-0"
+              className="w-9 h-9 rounded-lg object-contain bg-white p-0.5 shrink-0"
             />
           ) : (
             <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-stripe-1 shrink-0 ${
+              className={`w-9 h-9 rounded-lg flex items-center justify-center text-white shrink-0 ${
                 isAdmin ? 'bg-stripe-primary' : 'bg-brand-primary'
               }`}
             >
@@ -190,28 +191,34 @@ export function DashboardShell({
 
       {/* Navigation List */}
       <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-1">
-        <div className="px-3 pb-2 text-[10px] font-medium uppercase tracking-wider text-white/75">
-          Workspace Navigation
-        </div>
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = isActive(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
-                active
-                  ? `${isAdmin ? 'bg-stripe-primary' : 'bg-brand-primary'} text-white font-medium shadow-stripe-1`
-                  : 'text-white/90 hover:text-white hover:bg-white/10 font-light'
-              }`}
-            >
-              <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-white/80'}`} />
-              <span className="truncate">{item.label}</span>
-            </Link>
-          );
-        })}
+        {role === 'owner' ? (
+          <OwnerSidebarNav onNavigate={() => setMobileOpen(false)} />
+        ) : (
+          <>
+            <div className="px-3 pb-2 text-[10px] font-medium uppercase tracking-wider text-white/75">
+              Workspace Navigation
+            </div>
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
+                    active
+                      ? `${isAdmin ? 'bg-stripe-primary' : 'bg-brand-primary'} text-white font-medium`
+                      : 'text-white/90 hover:text-white hover:bg-white/10 font-light'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-white/80'}`} />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </>
+        )}
       </nav>
 
       {/* Bottom User & Sign Out */}
@@ -241,7 +248,7 @@ export function DashboardShell({
         <form action={logoutAction}>
           <button
             type="submit"
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-normal text-white transition-colors"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-normal text-white transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out</span>
@@ -254,18 +261,18 @@ export function DashboardShell({
   return (
     <div className="min-h-screen bg-stripe-canvas-soft flex">
       {/* Desktop Fixed Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 shadow-stripe-2">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 border-r border-slate-800/40">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Drawer Overlay */}
-      {mobileOpen && (
+      {/* Mobile Drawer Overlay (non-owner roles; owner uses bottom tab bar) */}
+      {mobileOpen && role !== 'owner' && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-stripe-ink/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-900/35"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] h-full z-10 shadow-stripe-hero">
+          <aside className="relative w-72 max-w-[85vw] h-full z-10 border-r border-slate-800/40">
             {sidebarContent}
           </aside>
         </div>
@@ -275,19 +282,21 @@ export function DashboardShell({
       <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
         {/* Top Utility Bar */}
         <header
-          className={`sticky top-0 z-20 h-16 bg-white/95 backdrop-blur-md border-b border-stripe-hairline px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 print:hidden ${
+          className={`sticky top-0 z-20 h-16 bg-white border-b border-stripe-hairline px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 print:hidden ${
             !isAdmin ? 'border-t-2 border-t-brand-primary' : ''
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 -ml-2 rounded-lg text-stripe-ink-secondary hover:bg-stripe-canvas-soft hover:text-stripe-ink transition-colors"
-              aria-label="Open navigation menu"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+            {role !== 'owner' && (
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="lg:hidden p-2 -ml-2 rounded-lg text-stripe-ink-secondary hover:bg-stripe-canvas-soft hover:text-stripe-ink transition-colors"
+                aria-label="Open navigation menu"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+            )}
 
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="lg:hidden font-semibold text-stripe-ink">EduTrack</span>
@@ -305,17 +314,6 @@ export function DashboardShell({
             <div className="hidden md:block text-right">
               <div className="text-sm font-medium text-stripe-ink">{userName}</div>
             </div>
-            <form action={logoutAction} className="hidden sm:block">
-              <button
-                type="submit"
-                className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-stripe-hairline text-xs font-normal text-stripe-ink-secondary hover:bg-stripe-canvas-soft transition-colors shadow-stripe-1 ${
-                  !isAdmin ? 'hover:border-brand-primary-soft hover:text-brand-primary' : 'hover:text-stripe-ink'
-                }`}
-              >
-                <LogOut className="w-3.5 h-3.5 text-stripe-ink-mute" />
-                <span>Sign Out</span>
-              </button>
-            </form>
           </div>
         </header>
 

@@ -128,7 +128,7 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
     <div className="space-y-6">
       {feedback && (
         <div
-          className={`p-4 rounded-xl border text-sm flex items-start gap-3 ${
+          className={`p-4 rounded-lg border text-sm flex items-start gap-3 ${
             feedback.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -144,7 +144,7 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
       )}
 
       {/* Top action row */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900">Configured Batches & Sections</h2>
           <p className="text-xs text-slate-500">
@@ -153,8 +153,9 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
         </div>
 
         <button
+          type="button"
           onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-brand-primary text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover transition-colors"
         >
           <Plus className="w-4 h-4" />
           Create New Batch
@@ -163,15 +164,16 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
 
       {/* Batches Grid */}
       {batches.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+        <div className="bg-white rounded-lg border border-slate-200 p-12 text-center">
           <BookOpen className="w-12 h-12 text-slate-300 mx-auto mb-3" />
           <h3 className="text-base font-bold text-slate-800">No Batches Configured Yet</h3>
           <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
             Create classes and batches (e.g. 10th Grade Matric - Physics Batch A) to assign teachers and enroll students.
           </p>
           <button
+            type="button"
             onClick={() => setShowCreateModal(true)}
-            className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-brand-primary bg-brand-primary-soft hover:bg-brand-primary hover:text-white transition-colors"
+            className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-brand-primary text-xs font-semibold text-brand-primary bg-brand-primary-soft hover:bg-brand-primary hover:text-white transition-colors"
           >
             <Plus className="w-4 h-4" />
             Create First Batch
@@ -182,11 +184,11 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
           {batches.map((b) => (
             <div
               key={b.id}
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between"
+              className="bg-white rounded-lg border border-slate-200 p-5 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-brand-primary-soft text-brand-primary border border-brand-primary-soft">
+                  <span className="px-2.5 py-0.5 rounded-md text-2xs font-semibold bg-brand-primary-soft text-brand-primary border border-brand-primary">
                     {b.class_name}
                   </span>
                   <span className="text-2xs font-semibold text-slate-500 flex items-center gap-1">
@@ -254,8 +256,8 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
 
       {/* Create Batch Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 animate-scale-in">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-sm max-w-lg w-full p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <FolderPlus className="w-5 h-5 text-brand-primary" />
@@ -358,14 +360,14 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                  className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-100"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors disabled:opacity-50"
+                  className="px-5 py-2 rounded-lg border border-brand-primary text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover transition-colors disabled:opacity-50"
                 >
                   {loading ? 'Creating...' : 'Create Batch'}
                 </button>
@@ -377,8 +379,8 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
 
       {/* Edit Class Default Monthly Fee Modal */}
       {editingFeeBatch && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 animate-scale-in">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-sm max-w-md w-full p-6">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Wallet className="w-5 h-5 text-brand-primary" />
@@ -419,14 +421,14 @@ export function BatchManager({ academyId, batches: initialBatches, teachers }: P
                 <button
                   type="button"
                   onClick={() => setEditingFeeBatch(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                  className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-100"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors disabled:opacity-50"
+                  className="px-5 py-2 rounded-lg border border-brand-primary text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover transition-colors disabled:opacity-50"
                 >
                   {loading ? 'Saving...' : 'Save Class Fee'}
                 </button>

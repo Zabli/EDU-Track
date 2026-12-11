@@ -91,7 +91,7 @@ export function TeacherWorkloadManager({
       {/* Notifications */}
       {message && (
         <div
-          className={`p-4 rounded-xl text-sm flex items-center gap-2 ${
+          className={`p-4 rounded-lg text-sm flex items-center gap-2 ${
             message.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -107,7 +107,7 @@ export function TeacherWorkloadManager({
       )}
 
       {/* Control Bar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-lg border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Calendar className="w-5 h-5 text-brand-primary shrink-0" />
           <div>
@@ -131,7 +131,7 @@ export function TeacherWorkloadManager({
           <button
             type="button"
             onClick={handleMarkAllCompleted}
-            className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold transition"
+            className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold transition"
           >
             Sync All Completed = Scheduled
           </button>
@@ -139,7 +139,7 @@ export function TeacherWorkloadManager({
       </div>
 
       {/* Teachers Workload Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-brand-primary" />
@@ -172,16 +172,16 @@ export function TeacherWorkloadManager({
                       key={st}
                       type="button"
                       onClick={() => handleRecordChange(r.teacherId, 'status', st)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition flex items-center gap-1 ${
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold capitalize transition flex items-center gap-1 ${
                         r.status === st
                           ? st === 'present'
-                            ? 'bg-emerald-600 text-white shadow-sm'
+                            ? 'border-emerald-700 bg-emerald-600 text-white'
                             : st === 'late'
-                            ? 'bg-amber-500 text-white shadow-sm'
+                            ? 'border-amber-600 bg-amber-500 text-white'
                             : st === 'absent'
-                            ? 'bg-rose-600 text-white shadow-sm'
-                            : 'bg-purple-600 text-white shadow-sm'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                            ? 'border-rose-700 bg-rose-600 text-white'
+                            : 'border-purple-700 bg-purple-600 text-white'
+                          : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
                       {st === 'present' && <CheckCircle2 className="w-3.5 h-3.5" />}

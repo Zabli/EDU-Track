@@ -31,11 +31,18 @@ export default async function StudentAttendancePage() {
           academyName={user.academyName || 'Tuition Academy'}
         />
         <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-12 text-center">
-          <div className="bg-white p-8 rounded-2xl border border-slate-200">
+          <div className="bg-white p-8 rounded-lg border border-slate-200">
             <h2 className="text-lg font-bold text-slate-800 mb-2">No Linked Student Profile</h2>
             <p className="text-sm text-slate-600">
               Your account is not linked to an active student enrollment record.
             </p>
+            <Link
+              href="/student"
+              className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back to Dashboard
+            </Link>
           </div>
         </main>
       </div>

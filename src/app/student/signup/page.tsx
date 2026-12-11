@@ -75,7 +75,7 @@ export default function StudentSignUpPage() {
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <Link href="/" className="inline-flex items-center gap-2 mb-4">
-          <div className="w-12 h-12 rounded-2xl bg-blue-700 flex items-center justify-center text-white shadow-md">
+          <div className="w-12 h-12 rounded-lg bg-blue-700 flex items-center justify-center text-white">
             <GraduationCap className="w-7 h-7" />
           </div>
           <span className="text-2xl font-bold tracking-tight text-slate-900">EduTrack</span>
@@ -89,8 +89,8 @@ export default function StudentSignUpPage() {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <div className="bg-white py-8 px-6 shadow-sm rounded-2xl border border-slate-200 sm:px-10">
-          <div className="mb-6 rounded-xl bg-blue-50 border border-blue-200 p-4 space-y-2">
+        <div className="bg-white py-8 px-6 rounded-lg border border-slate-200 sm:px-10">
+          <div className="mb-6 rounded-lg bg-blue-50 border border-blue-200 p-4 space-y-2">
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
               <div className="text-xs text-blue-900 leading-relaxed font-medium">
@@ -100,7 +100,7 @@ export default function StudentSignUpPage() {
           </div>
 
           {errorMessage && (
-            <div className="mb-6 rounded-xl bg-rose-50 border border-rose-200 p-4 flex items-start gap-3">
+            <div className="mb-6 rounded-lg bg-rose-50 border border-rose-200 p-4 flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
               <div className="text-sm text-rose-800">{errorMessage}</div>
             </div>
@@ -112,7 +112,7 @@ export default function StudentSignUpPage() {
               <label htmlFor="academySelect" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
                 Step 1: Choose Your Academy
               </label>
-              <div className="relative rounded-lg shadow-sm">
+              <div className="relative rounded-lg">
                 <select
                   id="academySelect"
                   value={selectedCode}
@@ -141,7 +141,7 @@ export default function StudentSignUpPage() {
               <label htmlFor="academyCode" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
                 Academy Code
               </label>
-              <div className="relative rounded-lg shadow-sm">
+              <div className="relative rounded-lg">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                   <Building2 className="h-4 w-4" />
                 </div>
@@ -164,7 +164,7 @@ export default function StudentSignUpPage() {
               <label htmlFor="studentName" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
                 Step 2: Student Full Name
               </label>
-              <div className="relative rounded-lg shadow-sm">
+              <div className="relative rounded-lg">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                   <User className="h-4 w-4" />
                 </div>
@@ -184,7 +184,7 @@ export default function StudentSignUpPage() {
               <label htmlFor="guardianPhone" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
                 Guardian Phone Number
               </label>
-              <div className="relative rounded-lg shadow-sm">
+              <div className="relative rounded-lg">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                   <Phone className="h-4 w-4" />
                 </div>
@@ -207,7 +207,7 @@ export default function StudentSignUpPage() {
               <label htmlFor="email" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
                 Step 3: Your Email Address
               </label>
-              <div className="relative rounded-lg shadow-sm">
+              <div className="relative rounded-lg">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                   <Mail className="h-4 w-4" />
                 </div>
@@ -227,7 +227,7 @@ export default function StudentSignUpPage() {
               <label htmlFor="password" className="block text-xs font-semibold text-slate-700 uppercase mb-1">
                 Create Strong Password
               </label>
-              <div className="relative rounded-lg shadow-sm">
+              <div className="relative rounded-lg">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                   <Lock className="h-4 w-4" />
                 </div>
@@ -255,7 +255,7 @@ export default function StudentSignUpPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 shadow-sm transition-colors disabled:opacity-50 mt-3"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-blue-700 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 transition-colors disabled:opacity-50 mt-3"
             >
               {loading ? 'Verifying Identity...' : 'Link & Claim Account'}
               <ArrowRight className="w-4 h-4" />

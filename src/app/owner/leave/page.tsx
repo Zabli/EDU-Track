@@ -25,6 +25,8 @@ export default async function OwnerLeaveRequestsPage() {
       proof_image_url,
       status,
       principal_notes,
+      reviewed_by,
+      reviewed_at,
       created_at,
       students (
         id,
@@ -40,6 +42,25 @@ export default async function OwnerLeaveRequestsPage() {
 
   const { data: requests, error } = await query.order('created_at', { ascending: false });
 
+  const reviewerIds = Array.from(
+    new Set(
+      (requests || [])
+        .map((r: any) => r.reviewed_by as string | null)
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+  const reviewerMap = new Map<string, string>();
+  if (reviewerIds.length > 0) {
+    const { data: reviewers } = await supabase
+      .from('profiles')
+      .select('id, name')
+      .in('id', reviewerIds);
+
+    for (const rev of reviewers || []) {
+      if (rev.name) reviewerMap.set(rev.id, rev.name);
+    }
+  }
+
   const formatted = (requests || []).map((r: any) => ({
     id: r.id,
     startDate: r.start_date,
@@ -48,6 +69,8 @@ export default async function OwnerLeaveRequestsPage() {
     proofImageUrl: r.proof_image_url,
     status: r.status,
     principalNotes: r.principal_notes,
+    reviewedByName: r.reviewed_by ? reviewerMap.get(r.reviewed_by) || null : null,
+    reviewedAt: r.reviewed_at || null,
     createdAt: r.created_at,
     student: {
       id: r.students?.id || '',
@@ -77,14 +100,14 @@ export default async function OwnerLeaveRequestsPage() {
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <CalendarDays className="w-7 h-7 text-emerald-600" />
-            Student Leave Approvals
+            Student Leave Requests
           </h1>
           <p className="text-sm text-slate-600">
-            Review student leave applications. Approved leaves automatically update class attendance registers across the requested period.
+            Approve or decline student leave applications and sync approved dates to attendance.
           </p>
         </div>
 
-        <LeaveApprovalQueue requests={formatted} />
+        <LeaveApprovalQueue requests={formatted} currentUserName={user.fullName} />
       </main>
     </div>
   );

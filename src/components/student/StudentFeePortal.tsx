@@ -123,7 +123,7 @@ export function StudentFeePortal({
     <div className="space-y-6">
       {/* Overview Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-lg border border-slate-200">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">
               Outstanding Dues
@@ -140,7 +140,7 @@ export function StudentFeePortal({
           </p>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-lg border border-slate-200">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Total Paid</span>
             <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
@@ -153,7 +153,7 @@ export function StudentFeePortal({
           <p className="mt-1 text-xs text-slate-500">Verified institutional fees</p>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-lg border border-slate-200">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Total Invoiced</span>
             <div className="w-8 h-8 rounded-lg bg-brand-primary-soft text-brand-primary flex items-center justify-center">
@@ -166,7 +166,7 @@ export function StudentFeePortal({
           <p className="mt-1 text-xs text-slate-500">Total lifetime billing</p>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-lg border border-slate-200">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Pending Verification</span>
             <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
@@ -181,7 +181,7 @@ export function StudentFeePortal({
       {/* Notifications */}
       {message && (
         <div
-          className={`p-4 rounded-xl text-sm flex items-center gap-2 ${
+          className={`p-4 rounded-lg text-sm flex items-center gap-2 ${
             message.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -197,7 +197,7 @@ export function StudentFeePortal({
       )}
 
       {/* Invoices List */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {academyLogoUrl ? (
@@ -205,10 +205,10 @@ export function StudentFeePortal({
               <img
                 src={academyLogoUrl}
                 alt={academyName ? `${academyName} logo` : 'Academy logo'}
-                className="w-10 h-10 rounded-xl object-contain bg-slate-50 border border-slate-200 p-0.5"
+                className="w-10 h-10 rounded-lg object-contain bg-slate-50 border border-slate-200 p-0.5"
               />
             ) : (
-              <div className="w-10 h-10 rounded-xl bg-brand-primary flex items-center justify-center text-white">
+              <div className="w-10 h-10 rounded-lg bg-brand-primary flex items-center justify-center text-white">
                 <CreditCard className="w-5 h-5" />
               </div>
             )}
@@ -228,80 +228,134 @@ export function StudentFeePortal({
             No fee invoices generated on record.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                <tr>
-                  <th className="px-6 py-3">Billing Month</th>
-                  <th className="px-6 py-3">Due Date</th>
-                  <th className="px-6 py-3">Amount Due</th>
-                  <th className="px-6 py-3">Amount Paid</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {invoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-slate-50/50 transition">
-                    <td className="px-6 py-4 font-semibold text-slate-900">
-                      {inv.billing_month}
-                    </td>
-                    <td className="px-6 py-4 text-xs text-slate-600">
-                      {new Date(inv.due_date).toLocaleDateString('en-GB', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </td>
-                    <td className="px-6 py-4 font-mono font-medium text-slate-900">
-                      {toPkrString(inv.amount_due)}
-                    </td>
-                    <td className="px-6 py-4 font-mono text-slate-600">
-                      {toPkrString(inv.amount_paid)}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
-                          inv.status === 'paid'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : inv.status === 'pending_verification'
-                            ? 'bg-amber-100 text-amber-800'
-                            : inv.status === 'overdue'
-                            ? 'bg-rose-100 text-rose-800'
-                            : inv.status === 'partial'
-                            ? 'bg-brand-primary-soft text-brand-primary'
-                            : 'bg-slate-100 text-slate-800'
-                        }`}
+          <>
+            <div className="md:hidden divide-y divide-slate-200">
+              {invoices.map((inv) => (
+                <div key={inv.id} className="p-4 space-y-2.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-slate-900 text-sm">{inv.billing_month}</div>
+                      <div className="text-slate-500">
+                        Due{' '}
+                        {new Date(inv.due_date).toLocaleDateString('en-GB', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold capitalize ${
+                        inv.status === 'paid'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : inv.status === 'pending_verification'
+                          ? 'bg-amber-50 border-amber-200 text-amber-800'
+                          : inv.status === 'overdue'
+                          ? 'bg-rose-50 border-rose-200 text-rose-800'
+                          : inv.status === 'partial'
+                          ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
+                          : 'bg-slate-50 border-slate-200 text-slate-800'
+                      }`}
+                    >
+                      {inv.status.replace('_', ' ')}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span>Due: <strong className="font-mono text-slate-900">{toPkrString(inv.amount_due)}</strong></span>
+                    <span>Paid: <strong className="font-mono text-slate-700">{toPkrString(inv.amount_paid)}</strong></span>
+                  </div>
+                  {inv.status !== 'paid' && (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => openPaymentModal(inv)}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-700 bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition"
                       >
-                        {inv.status === 'paid' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                        {inv.status === 'pending_verification' && <Clock className="w-3.5 h-3.5 text-amber-600" />}
-                        {inv.status === 'overdue' && <AlertCircle className="w-3.5 h-3.5 text-rose-600" />}
-                        {inv.status.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      {inv.status !== 'paid' && (
-                        <button
-                          onClick={() => openPaymentModal(inv)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold shadow hover:bg-emerald-700 transition"
-                        >
-                          <UploadCloud className="w-3.5 h-3.5" />
-                          Submit Proof
-                        </button>
-                      )}
-                    </td>
+                        <UploadCloud className="w-3.5 h-3.5" />
+                        Submit Proof
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  <tr>
+                    <th className="px-6 py-3">Billing Month</th>
+                    <th className="px-6 py-3">Due Date</th>
+                    <th className="px-6 py-3">Amount Due</th>
+                    <th className="px-6 py-3">Amount Paid</th>
+                    <th className="px-6 py-3">Status</th>
+                    <th className="px-6 py-3 text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {invoices.map((inv) => (
+                    <tr key={inv.id} className="hover:bg-slate-50/50 transition">
+                      <td className="px-6 py-4 font-semibold text-slate-900">
+                        {inv.billing_month}
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-600">
+                        {new Date(inv.due_date).toLocaleDateString('en-GB', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </td>
+                      <td className="px-6 py-4 font-mono font-medium text-slate-900">
+                        {toPkrString(inv.amount_due)}
+                      </td>
+                      <td className="px-6 py-4 font-mono text-slate-600">
+                        {toPkrString(inv.amount_paid)}
+                      </td>
+                      <td className="px-6 py-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-semibold capitalize ${
+                            inv.status === 'paid'
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : inv.status === 'pending_verification'
+                              ? 'bg-amber-50 border-amber-200 text-amber-800'
+                              : inv.status === 'overdue'
+                              ? 'bg-rose-50 border-rose-200 text-rose-800'
+                              : inv.status === 'partial'
+                              ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
+                              : 'bg-slate-50 border-slate-200 text-slate-800'
+                          }`}
+                        >
+                          {inv.status === 'paid' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                          {inv.status === 'pending_verification' && <Clock className="w-3.5 h-3.5 text-amber-600" />}
+                          {inv.status === 'overdue' && <AlertCircle className="w-3.5 h-3.5 text-rose-600" />}
+                          {inv.status.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        {inv.status !== 'paid' && (
+                          <button
+                            type="button"
+                            onClick={() => openPaymentModal(inv)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition"
+                          >
+                            <UploadCloud className="w-3.5 h-3.5" />
+                            Submit Proof
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
       {/* Payment Proof Submission Modal */}
       {selectedInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 w-full max-w-lg p-6">
             <h3 className="font-bold text-slate-900 text-lg mb-1">Submit Payment Proof</h3>
             <p className="text-xs text-slate-500 mb-4">
               Invoice for <span className="font-semibold text-slate-800">{selectedInvoice.billing_month}</span> • Due:{' '}
@@ -396,7 +450,7 @@ export function StudentFeePortal({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-lg bg-emerald-600 px-5 py-2 text-xs font-semibold text-white shadow hover:bg-emerald-700 transition disabled:opacity-50"
+                  className="rounded-lg border border-emerald-700 bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-50"
                 >
                   {submitting ? 'Submitting...' : 'Confirm Submission'}
                 </button>
@@ -407,7 +461,7 @@ export function StudentFeePortal({
       )}
 
       {/* Submitted Proofs History Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <div className="p-5 border-b border-slate-100">
           <h3 className="font-bold text-slate-900">Submitted Payment History</h3>
           <p className="text-xs text-slate-500">
@@ -416,72 +470,115 @@ export function StudentFeePortal({
         </div>
 
         {payments.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
+          <div className="p-12 text-center text-slate-500 text-sm">
             No payment transaction records submitted yet.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                <tr>
-                  <th className="px-6 py-3">Date</th>
-                  <th className="px-6 py-3">Amount</th>
-                  <th className="px-6 py-3">Channel</th>
-                  <th className="px-6 py-3">Transaction TID</th>
-                  <th className="px-6 py-3">Verification Status</th>
-                  <th className="px-6 py-3">Proof / Remarks</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {payments.map((pay) => (
-                  <tr key={pay.id} className="hover:bg-slate-50/50 transition">
-                    <td className="px-6 py-3.5 text-xs text-slate-600">
-                      {new Date(pay.created_at).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-3.5 font-mono font-semibold text-slate-900">
-                      {toPkrString(pay.amount)}
-                    </td>
-                    <td className="px-6 py-3.5 text-xs font-medium uppercase text-slate-700">
-                      {pay.method.replace('_', ' ')}
-                    </td>
-                    <td className="px-6 py-3.5 font-mono text-xs text-slate-800">
-                      {pay.transaction_ref || '—'}
-                    </td>
-                    <td className="px-6 py-3.5">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
-                          pay.verification_status === 'verified'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : pay.verification_status === 'pending'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-rose-100 text-rose-800'
-                        }`}
-                      >
-                        {pay.verification_status === 'verified' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
-                        {pay.verification_status === 'pending' && <Clock className="w-3 h-3 text-amber-600" />}
-                        {pay.verification_status === 'failed' && <AlertCircle className="w-3 h-3 text-rose-600" />}
-                        {pay.verification_status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5 text-xs text-slate-500">
-                      {pay.proof_image_url ? (
-                        <a
-                          href={pay.proof_image_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-emerald-600 underline font-medium inline-flex items-center gap-1"
-                        >
-                          <ExternalLink className="w-3 h-3" /> View Slip
-                        </a>
-                      ) : (
-                        pay.notes || '—'
-                      )}
-                    </td>
+          <>
+            <div className="md:hidden divide-y divide-slate-200">
+              {payments.map((pay) => (
+                <div key={pay.id} className="p-4 space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-mono font-semibold text-slate-900 text-sm">
+                        {toPkrString(pay.amount)}
+                      </div>
+                      <div className="text-slate-500">
+                        {new Date(pay.created_at).toLocaleDateString()} • {pay.method.replace('_', ' ')}
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold capitalize ${
+                        pay.verification_status === 'verified'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : pay.verification_status === 'pending'
+                          ? 'bg-amber-50 border-amber-200 text-amber-800'
+                          : 'bg-rose-50 border-rose-200 text-rose-800'
+                      }`}
+                    >
+                      {pay.verification_status}
+                    </span>
+                  </div>
+                  <div className="font-mono text-slate-700">TID: {pay.transaction_ref || '—'}</div>
+                  {pay.proof_image_url ? (
+                    <a
+                      href={pay.proof_image_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-emerald-700 underline font-medium inline-flex items-center gap-1"
+                    >
+                      <ExternalLink className="w-3 h-3" /> View Slip
+                    </a>
+                  ) : (
+                    pay.notes && <div className="text-slate-500">{pay.notes}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  <tr>
+                    <th className="px-6 py-3">Date</th>
+                    <th className="px-6 py-3">Amount</th>
+                    <th className="px-6 py-3">Channel</th>
+                    <th className="px-6 py-3">Transaction TID</th>
+                    <th className="px-6 py-3">Verification Status</th>
+                    <th className="px-6 py-3">Proof / Remarks</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {payments.map((pay) => (
+                    <tr key={pay.id} className="hover:bg-slate-50/50 transition">
+                      <td className="px-6 py-3.5 text-xs text-slate-600">
+                        {new Date(pay.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-6 py-3.5 font-mono font-semibold text-slate-900">
+                        {toPkrString(pay.amount)}
+                      </td>
+                      <td className="px-6 py-3.5 text-xs font-medium uppercase text-slate-700">
+                        {pay.method.replace('_', ' ')}
+                      </td>
+                      <td className="px-6 py-3.5 font-mono text-xs text-slate-800">
+                        {pay.transaction_ref || '—'}
+                      </td>
+                      <td className="px-6 py-3.5">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-semibold capitalize ${
+                            pay.verification_status === 'verified'
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : pay.verification_status === 'pending'
+                              ? 'bg-amber-50 border-amber-200 text-amber-800'
+                              : 'bg-rose-50 border-rose-200 text-rose-800'
+                          }`}
+                        >
+                          {pay.verification_status === 'verified' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
+                          {pay.verification_status === 'pending' && <Clock className="w-3 h-3 text-amber-600" />}
+                          {pay.verification_status === 'failed' && <AlertCircle className="w-3 h-3 text-rose-600" />}
+                          {pay.verification_status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-3.5 text-xs text-slate-500">
+                        {pay.proof_image_url ? (
+                          <a
+                            href={pay.proof_image_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-emerald-600 underline font-medium inline-flex items-center gap-1"
+                          >
+                            <ExternalLink className="w-3 h-3" /> View Slip
+                          </a>
+                        ) : (
+                          pay.notes || '—'
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

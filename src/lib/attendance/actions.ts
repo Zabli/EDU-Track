@@ -185,8 +185,7 @@ export async function getBatchAttendanceRegister(batchId: string, attendanceDate
         id,
         full_name,
         roll_no,
-        status,
-        guardian_phone
+        status
       )
     `)
     .eq('batch_id', batchId);
@@ -218,7 +217,6 @@ export async function getBatchAttendanceRegister(batchId: string, attendanceDate
         fullName: student.full_name,
         rollNo: student.roll_no,
         status: student.status,
-        guardianPhone: student.guardian_phone,
         attendanceStatus: att?.status || null,
         attendanceId: att?.id || null,
         remarks: att?.remarks || null,

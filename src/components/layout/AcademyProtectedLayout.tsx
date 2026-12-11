@@ -3,6 +3,7 @@ import { AcademyThemeProvider } from '@/components/layout/AcademyThemeProvider';
 import { getAuthenticatedUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { ForcePasswordChangeScreen } from '@/components/common/ForcePasswordChangeScreen';
+import { OwnerMobileBottomNav } from '@/components/layout/OwnerNavigation';
 
 interface Props {
   expectedRole: 'owner' | 'teacher';
@@ -40,6 +41,11 @@ export async function AcademyProtectedLayout({ expectedRole, children }: Props) 
           academyName={user.academyName}
           role={expectedRole}
         />
+      ) : expectedRole === 'owner' ? (
+        <div className="min-h-screen pb-20 lg:pb-0">
+          {children}
+          <OwnerMobileBottomNav />
+        </div>
       ) : (
         children
       )}

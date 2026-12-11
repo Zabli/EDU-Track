@@ -17,8 +17,8 @@ export default function AppError({
 
   return (
     <div className="min-h-screen bg-stripe-canvas-soft flex flex-col items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-2xl border border-stripe-hairline p-8 sm:p-10 shadow-stripe-1 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-rose-50 text-stripe-ruby flex items-center justify-center mx-auto mb-5">
+      <div className="max-w-md w-full bg-white rounded-lg border border-stripe-hairline p-8 sm:p-10 text-center">
+        <div className="w-14 h-14 rounded-lg border border-rose-200 bg-rose-50 text-stripe-ruby flex items-center justify-center mx-auto mb-5">
           <AlertTriangle className="w-7 h-7" />
         </div>
 
@@ -33,7 +33,7 @@ export default function AppError({
           <button
             type="button"
             onClick={() => reset()}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full text-sm font-normal text-white bg-stripe-primary hover:bg-stripe-primary-deep active:bg-stripe-primary-press shadow-stripe-1 transition-all min-h-[42px]"
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-stripe-primary text-sm font-medium text-white bg-stripe-primary hover:bg-stripe-primary-deep active:bg-stripe-primary-press transition-colors min-h-[42px]"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Try Again</span>

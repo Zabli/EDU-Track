@@ -50,7 +50,7 @@ export function TeacherPersonalWorkloadView({
   return (
     <div className="space-y-6">
       {/* Control Bar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-lg border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-base font-bold text-slate-900">
             Faculty Performance & Attendance Overview
@@ -76,7 +76,7 @@ export function TeacherPersonalWorkloadView({
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-4">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-semibold uppercase">Attendance Rate</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -89,7 +89,7 @@ export function TeacherPersonalWorkloadView({
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-4">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-semibold uppercase">Scheduled Lectures</span>
             <BookOpen className="w-4 h-4 text-brand-primary" />
@@ -100,7 +100,7 @@ export function TeacherPersonalWorkloadView({
           <div className="text-[11px] text-slate-500 mt-0.5">Total class sessions</div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-4">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-semibold uppercase">Completed Lectures</span>
             <Award className="w-4 h-4 text-indigo-600" />
@@ -108,10 +108,10 @@ export function TeacherPersonalWorkloadView({
           <div className="text-2xl font-extrabold text-slate-900 mt-1">
             {summary.totalCompletedLectures}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Delivered to students</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">Delivered to students</div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-4">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-semibold uppercase">Completion Rate</span>
             <BarChart3 className="w-4 h-4 text-emerald-600" />
@@ -119,13 +119,13 @@ export function TeacherPersonalWorkloadView({
           <div className="text-2xl font-extrabold text-slate-900 mt-1">
             {summary.completionRate}%
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Delivery vs scheduled</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">Delivery vs scheduled</div>
         </div>
       </div>
 
       {/* Attendance & Workload History */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h3 className="font-bold text-slate-900 text-sm">
             Daily Session Log ({logs.length} Days Recorded)
           </h3>
@@ -133,58 +133,88 @@ export function TeacherPersonalWorkloadView({
         </div>
 
         {logs.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
+          <div className="p-12 text-center text-slate-500 text-sm">
             No workload records logged for {selectedMonth}.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-600">
-              <thead className="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200">
-                <tr>
-                  <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3 text-center">Scheduled</th>
-                  <th className="px-5 py-3 text-center">Completed</th>
-                  <th className="px-5 py-3">Remarks / Notes</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {logs.map((l) => (
-                  <tr key={l.id} className="hover:bg-slate-50/50 transition">
-                    <td className="px-5 py-3 font-semibold text-slate-800">{l.date}</td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
-                          l.status === 'present'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : l.status === 'late'
-                            ? 'bg-amber-100 text-amber-800'
-                            : l.status === 'absent'
-                            ? 'bg-rose-100 text-rose-800'
-                            : 'bg-purple-100 text-purple-800'
-                        }`}
-                      >
-                        {l.status === 'present' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
-                        {l.status === 'late' && <Clock className="w-3 h-3 text-amber-600" />}
-                        {l.status === 'absent' && <UserX className="w-3 h-3 text-rose-600" />}
-                        {l.status === 'leave' && <HelpCircle className="w-3 h-3 text-purple-600" />}
-                        {l.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 text-center font-bold text-slate-900">
-                      {l.scheduled}
-                    </td>
-                    <td className="px-5 py-3 text-center font-bold text-slate-900">
-                      {l.completed}
-                    </td>
-                    <td className="px-5 py-3 text-slate-500 italic">
-                      {l.notes || '—'}
-                    </td>
+          <>
+            <div className="md:hidden divide-y divide-slate-200">
+              {logs.map((l) => (
+                <div key={l.id} className="p-4 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900 text-sm">{l.date}</span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-[11px] font-semibold capitalize ${
+                        l.status === 'present'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : l.status === 'late'
+                          ? 'bg-amber-50 border-amber-200 text-amber-800'
+                          : l.status === 'absent'
+                          ? 'bg-rose-50 border-rose-200 text-rose-800'
+                          : 'bg-purple-50 border-purple-200 text-purple-800'
+                      }`}
+                    >
+                      {l.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span>Scheduled: <strong className="text-slate-900">{l.scheduled}</strong></span>
+                    <span>Completed: <strong className="text-slate-900">{l.completed}</strong></span>
+                  </div>
+                  {l.notes && <div className="text-slate-500 italic">{l.notes}</div>}
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-600">
+                <thead className="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="px-5 py-3">Date</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3 text-center">Scheduled</th>
+                    <th className="px-5 py-3 text-center">Completed</th>
+                    <th className="px-5 py-3">Remarks / Notes</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {logs.map((l) => (
+                    <tr key={l.id} className="hover:bg-slate-50/50 transition">
+                      <td className="px-5 py-3 font-semibold text-slate-800">{l.date}</td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-[11px] font-semibold capitalize ${
+                            l.status === 'present'
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : l.status === 'late'
+                              ? 'bg-amber-50 border-amber-200 text-amber-800'
+                              : l.status === 'absent'
+                              ? 'bg-rose-50 border-rose-200 text-rose-800'
+                              : 'bg-purple-50 border-purple-200 text-purple-800'
+                          }`}
+                        >
+                          {l.status === 'present' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
+                          {l.status === 'late' && <Clock className="w-3 h-3 text-amber-600" />}
+                          {l.status === 'absent' && <UserX className="w-3 h-3 text-rose-600" />}
+                          {l.status === 'leave' && <HelpCircle className="w-3 h-3 text-purple-600" />}
+                          {l.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-center font-bold text-slate-900">
+                        {l.scheduled}
+                      </td>
+                      <td className="px-5 py-3 text-center font-bold text-slate-900">
+                        {l.completed}
+                      </td>
+                      <td className="px-5 py-3 text-slate-500 italic">
+                        {l.notes || '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

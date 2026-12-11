@@ -42,18 +42,18 @@ function OwnerSetupForm() {
   }
 
   return (
-    <div className="bg-white py-8 px-6 shadow-sm rounded-2xl border border-slate-200 sm:px-10">
+    <div className="bg-white py-8 px-6 rounded-lg border border-slate-200 sm:px-10">
       {code && (
-        <div className="mb-6 p-4 rounded-xl bg-brand-primary-subtle border border-brand-primary-soft text-xs text-slate-800 flex items-center justify-between">
+        <div className="mb-6 p-4 rounded-lg bg-brand-primary-subtle border border-brand-primary text-xs text-slate-800 flex items-center justify-between">
           <span>Assigned Academy Code:</span>
-          <span className="font-mono font-bold text-sm bg-brand-primary-soft px-2 py-0.5 rounded text-brand-primary">
+          <span className="font-mono font-bold text-sm bg-brand-primary-soft px-2 py-0.5 rounded-md text-brand-primary">
             {code}
           </span>
         </div>
       )}
 
       {success && (
-        <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
+        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
           <div className="text-sm text-emerald-800">
             Principal credentials established! Redirecting to your academy management dashboard...
@@ -62,7 +62,7 @@ function OwnerSetupForm() {
       )}
 
       {errorMessage && (
-        <div className="mb-6 rounded-xl bg-rose-50 border border-rose-200 p-4 flex items-start gap-3">
+        <div className="mb-6 rounded-lg bg-rose-50 border border-rose-200 p-4 flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
           <div className="text-sm text-rose-800">{errorMessage}</div>
         </div>
@@ -74,7 +74,7 @@ function OwnerSetupForm() {
             <label htmlFor="password" className="block text-sm font-medium text-slate-700">
               Create Principal Password
             </label>
-            <div className="mt-1 relative rounded-lg shadow-sm">
+            <div className="mt-1 relative rounded-lg">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                 <Lock className="h-5 w-5" />
               </div>
@@ -103,7 +103,7 @@ function OwnerSetupForm() {
             <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-700">
               Confirm Password
             </label>
-            <div className="mt-1 relative rounded-lg shadow-sm">
+            <div className="mt-1 relative rounded-lg">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                 <Lock className="h-5 w-5" />
               </div>
@@ -130,7 +130,7 @@ function OwnerSetupForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-primary shadow-sm transition-colors disabled:opacity-50 mt-2"
+            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg border border-brand-primary text-sm font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-primary transition-colors disabled:opacity-50 mt-2"
           >
             {loading ? 'Activating Account...' : 'Activate Academy Principal Access'}
             <ArrowRight className="w-4 h-4" />
@@ -155,7 +155,7 @@ export default function OwnerSetupPage() {
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <Link href="/" className="inline-flex items-center gap-2 mb-4">
-          <div className="w-12 h-12 rounded-2xl bg-brand-primary flex items-center justify-center text-white shadow-md">
+          <div className="w-12 h-12 rounded-lg bg-brand-primary flex items-center justify-center text-white">
             <Building2 className="w-7 h-7" />
           </div>
           <span className="text-2xl font-bold tracking-tight text-slate-900">EduTrack</span>

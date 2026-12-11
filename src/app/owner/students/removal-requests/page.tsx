@@ -26,6 +26,7 @@ export default async function OwnerRemovalRequestsPage() {
       principal_notes: r.principal_notes,
       created_at: r.created_at,
       reviewed_at: r.reviewed_at,
+      reviewed_by_name: r.reviewed_by_name || null,
       students: student
         ? {
             id: student.id,
@@ -64,14 +65,17 @@ export default async function OwnerRemovalRequestsPage() {
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <UserX className="w-7 h-7 text-rose-600" />
-            Student Removal Applications Queue
+            Student Removal Requests
           </h1>
           <p className="text-sm text-slate-600">
-            Review and decide faculty student removal applications. Approved removals deactivate active academy enrollment while preserving historical attendance and test marks.
+            Approve or decline teacher requests to archive a student while keeping past attendance and marks.
           </p>
         </div>
 
-        <RemovalApprovalQueue requests={formattedRequests} />
+        <RemovalApprovalQueue
+          requests={formattedRequests}
+          currentUserName={user.fullName}
+        />
       </main>
     </div>
   );

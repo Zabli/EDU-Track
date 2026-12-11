@@ -87,7 +87,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
       {/* Feedback banner */}
       {feedback && (
         <div
-          className={`p-4 rounded-xl border text-sm flex items-start gap-3 ${
+          className={`p-4 rounded-lg border text-sm flex items-start gap-3 ${
             feedback.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -104,7 +104,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
 
       {/* Generated Invitation Link Alert */}
       {generatedUrl && (
-        <div className="p-5 rounded-2xl bg-brand-primary-subtle border border-brand-primary-soft shadow-sm">
+        <div className="p-5 rounded-lg bg-brand-primary-subtle border border-brand-primary">
           <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-2">
             <CheckCircle2 className="w-4 h-4 text-brand-primary" />
             Invitation Link Ready to Send:
@@ -114,11 +114,12 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
               type="text"
               readOnly
               value={generatedUrl}
-              className="flex-1 px-3 py-2 bg-white border border-brand-primary-soft rounded-lg text-xs font-mono text-slate-800 selection:bg-brand-primary selection:text-white"
+              className="flex-1 px-3 py-2 bg-white border border-brand-primary rounded-lg text-xs font-mono text-slate-800 selection:bg-brand-primary selection:text-white"
             />
             <button
+              type="button"
               onClick={() => handleCopy(generatedUrl)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-brand-primary text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover transition-colors shrink-0"
             >
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               {copied ? 'Copied!' : 'Copy Link'}
@@ -131,7 +132,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
       )}
 
       {/* Invitation Generator Form */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <div className="flex items-center gap-2.5 mb-4">
           <div className="w-8 h-8 rounded-lg bg-brand-primary-soft text-brand-primary flex items-center justify-center">
             <Plus className="w-4 h-4" />
@@ -199,7 +200,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-brand-primary text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover transition-colors disabled:opacity-50"
             >
               <Plus className="w-4 h-4" />
               {loading ? 'Generating...' : 'Generate Teacher Invitation Link'}
@@ -211,7 +212,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
       {/* Active Faculty & Pending Invitations Lists */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Active Teachers */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
           <div className="p-4 border-b border-slate-100 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <GraduationCap className="w-4 h-4 text-emerald-600" />
@@ -234,7 +235,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
                       {t.phone_number && <span>{t.phone_number}</span>}
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-emerald-100 text-emerald-800">
+                  <span className="px-2 py-0.5 rounded-md border border-emerald-200 text-2xs font-semibold bg-emerald-50 text-emerald-800">
                     Active
                   </span>
                 </div>
@@ -244,7 +245,7 @@ export function TeacherInviteManager({ academyId, teachers, invitations }: Props
         </div>
 
         {/* Pending Invitations */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
           <div className="p-4 border-b border-slate-100 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Clock className="w-4 h-4 text-amber-600" />
