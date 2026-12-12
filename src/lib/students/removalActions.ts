@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { getAuthenticatedUser } from '@/lib/auth/session';
 import { assertAcademyAccess, assertTeacherClassAccess } from '@/lib/auth/rbac';
+import { syncUserAccessForAcademy } from '@/lib/academy/archiveHelpers';
 import { revalidatePath } from 'next/cache';
 
 export interface RemovalActionResult {
@@ -148,27 +149,43 @@ export async function reviewStudentRemovalRequest(
     return { success: false, message: updateErr.message };
   }
 
-  // If approved: update student status to 'inactive' (preserves historical records)
+  // If approved: archive student (status = 'archived') and suspend portal login for this academy
   if (decision === 'approved') {
-    const { error: studentErr } = await supabase
+    const { data: studentRow, error: studentErr } = await supabase
       .from('students')
       .update({
-        status: 'inactive',
+        status: 'archived',
         updated_at: new Date().toISOString(),
       })
-      .eq('id', request.student_id);
+      .eq('id', request.student_id)
+      .select('linked_user_id')
+      .single();
 
     if (studentErr) {
       return { success: false, message: studentErr.message };
+    }
+
+    if (studentRow?.linked_user_id) {
+      const syncRes = await syncUserAccessForAcademy(
+        studentRow.linked_user_id,
+        request.academy_id,
+        'archive',
+        'student'
+      );
+      if (!syncRes.success) {
+        return { success: false, message: syncRes.message || 'Failed to suspend student login access.' };
+      }
     }
   }
 
   revalidatePath('/owner/students/removal-requests');
   revalidatePath('/owner/students');
   revalidatePath('/teacher/students');
+  revalidatePath('/teacher/attendance');
+  revalidatePath('/teacher/tests');
   return {
     success: true,
-    message: `Removal request has been ${decision}.${decision === 'approved' ? ' Student enrollment deactivated while preserving historical records.' : ' Student remains active.'}`,
+    message: `Removal request has been ${decision}.${decision === 'approved' ? ' Student archived while preserving all historical records.' : ' Student remains active.'}`,
   };
 }
 
@@ -185,7 +202,7 @@ export async function reactivateRemovedStudent(studentId: string): Promise<Remov
 
   const { data: student, error: sErr } = await supabase
     .from('students')
-    .select('id, full_name, academy_id, status')
+    .select('id, name, academy_id, status, linked_user_id')
     .eq('id', studentId)
     .single();
 
@@ -211,11 +228,25 @@ export async function reactivateRemovedStudent(studentId: string): Promise<Remov
     return { success: false, message: updateErr.message };
   }
 
+  if (student.linked_user_id) {
+    const syncRes = await syncUserAccessForAcademy(
+      student.linked_user_id,
+      student.academy_id,
+      'restore',
+      'student'
+    );
+    if (!syncRes.success) {
+      return { success: false, message: syncRes.message || 'Failed to restore student login access.' };
+    }
+  }
+
   revalidatePath('/owner/students');
   revalidatePath('/owner/students/removal-requests');
+  revalidatePath('/teacher/attendance');
+  revalidatePath('/teacher/tests');
   return {
     success: true,
-    message: `Student ${student.full_name} has been reactivated. Profile reused without duplicates.`,
+    message: `Student ${student.name} has been restored. Profile reused without duplicates.`,
   };
 }
 

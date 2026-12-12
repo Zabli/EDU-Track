@@ -176,7 +176,7 @@ export async function bulkSaveBatchAttendance(
 export async function getBatchAttendanceRegister(batchId: string, attendanceDate: string) {
   const supabase = createClient();
 
-  // Fetch students enrolled in this batch
+  // Fetch active students enrolled in this batch
   const { data: studentBatches, error: sbErr } = await supabase
     .from('student_batches')
     .select(`
@@ -188,7 +188,8 @@ export async function getBatchAttendanceRegister(batchId: string, attendanceDate
         status
       )
     `)
-    .eq('batch_id', batchId);
+    .eq('batch_id', batchId)
+    .is('left_at', null);
 
   if (sbErr) {
     return { success: false, message: sbErr.message, students: [] };
@@ -210,7 +211,7 @@ export async function getBatchAttendanceRegister(batchId: string, attendanceDate
   const roster = (studentBatches || [])
     .map((sb: any) => {
       const student = sb.students;
-      if (!student) return null;
+      if (!student || student.status !== 'active') return null;
       const att = recordMap.get(student.id);
       return {
         id: student.id,

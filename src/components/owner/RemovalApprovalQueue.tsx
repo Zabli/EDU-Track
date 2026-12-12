@@ -83,7 +83,7 @@ export function RemovalApprovalQueue({
                   students: r.students
                     ? {
                         ...r.students,
-                        status: decision === 'approved' ? 'inactive' : 'active',
+                        status: decision === 'approved' ? 'archived' : 'active',
                       }
                     : undefined,
                 }
@@ -243,9 +243,9 @@ export function RemovalApprovalQueue({
                       {req.status === 'approved' ? 'Approved' : req.status === 'rejected' ? 'Rejected' : 'Pending'}
                     </span>
 
-                    {req.students?.status === 'inactive' && (
+                    {(req.students?.status === 'archived' || req.students?.status === 'inactive') && (
                       <span className="text-[10px] font-bold uppercase bg-slate-100 border border-slate-200 text-slate-700 px-2 py-0.5 rounded-md">
-                        Deactivated
+                        Archived
                       </span>
                     )}
                   </div>
@@ -330,16 +330,17 @@ export function RemovalApprovalQueue({
                     </>
                   )}
 
-                  {req.status === 'approved' && req.students?.status === 'inactive' && (
+                  {req.status === 'approved' &&
+                    (req.students?.status === 'archived' || req.students?.status === 'inactive') && (
                     <button
                       type="button"
                       onClick={() => handleReactivate(req.students!.id)}
                       disabled={processingId === req.students!.id}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-semibold hover:bg-emerald-100 transition"
-                      title="Re-enroll student without creating duplicate profile"
+                      title="Restore student access without creating duplicate profile"
                     >
                       <UserCheck className="w-4 h-4 text-emerald-600" />
-                      Reactivate Student Profile
+                      Restore Student
                     </button>
                   )}
                 </div>

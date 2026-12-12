@@ -4,6 +4,12 @@ import { createClient } from '@/lib/supabase/server';
 import { DashboardHeader } from '@/components/layout/DashboardHeader';
 import { TeacherPaymentManager } from '@/components/owner/TeacherPaymentManager';
 import { getTeacherPaymentsLedger } from '@/lib/teachers/actions';
+import { getTodayKarachiDate } from '@/lib/attendance/owner-overview';
+import {
+  formatPayTermSummary,
+  resolveTeacherPayTermState,
+  type TeacherPayTermRecord,
+} from '@/lib/teachers/payTerms';
 import { ArrowLeft, DollarSign, Lock } from 'lucide-react';
 import Link from 'next/link';
 
@@ -26,13 +32,51 @@ export default async function OwnerTeacherPaymentsPage({
   const supabase = createClient();
 
   // Fetch active teachers in this academy
-  const { data: teachers } = await supabase
+  const { data: teachersRaw } = await supabase
     .from('profiles')
     .select('id, name, email')
     .eq('academy_id', academyId)
     .eq('role', 'teacher')
     .eq('account_status', 'active')
     .order('name', { ascending: true });
+
+  const teacherIds = (teachersRaw || []).map((t) => t.id);
+  const { data: payTermsRaw } =
+    teacherIds.length > 0
+      ? await supabase
+          .from('teacher_pay_terms')
+          .select('id, teacher_id, pay_type, amount, effective_from, created_at')
+          .eq('academy_id', academyId)
+          .in('teacher_id', teacherIds)
+          .order('effective_from', { ascending: false })
+          .order('created_at', { ascending: false })
+      : { data: [] };
+
+  const termsByTeacher = new Map<string, TeacherPayTermRecord[]>();
+  for (const pt of payTermsRaw || []) {
+    const list = termsByTeacher.get(pt.teacher_id) || [];
+    list.push({
+      id: pt.id,
+      teacher_id: pt.teacher_id,
+      pay_type: pt.pay_type as TeacherPayTermRecord['pay_type'],
+      amount: Number(pt.amount),
+      effective_from: pt.effective_from,
+      created_at: pt.created_at,
+    });
+    termsByTeacher.set(pt.teacher_id, list);
+  }
+
+  const todayDate = getTodayKarachiDate();
+  const teachers = (teachersRaw || []).map((t) => {
+    const { currentTerm } = resolveTeacherPayTermState(
+      termsByTeacher.get(t.id) || [],
+      todayDate
+    );
+    return {
+      ...t,
+      payTermSummary: formatPayTermSummary(currentTerm),
+    };
+  });
 
   // Fetch payments ledger
   const res = await getTeacherPaymentsLedger(academyId, {

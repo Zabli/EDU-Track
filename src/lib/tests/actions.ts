@@ -235,7 +235,7 @@ export async function getTestMarkingSheet(testId: string) {
     return { success: false, message: 'Test not found.', test: null, roster: [] };
   }
 
-  // Fetch enrolled students
+  // Fetch active enrolled students
   const { data: studentBatches } = await supabase
     .from('student_batches')
     .select(`
@@ -247,7 +247,8 @@ export async function getTestMarkingSheet(testId: string) {
         status
       )
     `)
-    .eq('batch_id', test.batch_id);
+    .eq('batch_id', test.batch_id)
+    .is('left_at', null);
 
   // Fetch existing test results
   const { data: results } = await supabase
@@ -260,7 +261,7 @@ export async function getTestMarkingSheet(testId: string) {
   const roster = (studentBatches || [])
     .map((sb: any) => {
       const s = sb.students;
-      if (!s) return null;
+      if (!s || s.status !== 'active') return null;
       const res = resultMap.get(s.id);
       return {
         studentId: s.id,

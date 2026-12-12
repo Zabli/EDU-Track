@@ -26,7 +26,7 @@ export function TeacherPaymentManager({
   totalPaid: initialTotalPaid,
 }: {
   academyId: string;
-  teachers: Array<{ id: string; name: string; email: string }>;
+  teachers: Array<{ id: string; name: string; email: string; payTermSummary?: string }>;
   initialPayments: TeacherPaymentRecord[];
   totalPaid: number;
 }) {
@@ -363,6 +363,10 @@ export function TeacherPaymentManager({
                     </option>
                   ))}
                 </select>
+                <div className="mt-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 text-[11px] text-slate-700">
+                  <span className="font-semibold">Current pay terms:</span>{' '}
+                  {teachers.find((t) => t.id === formTeacherId)?.payTermSummary || 'No pay terms set'}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

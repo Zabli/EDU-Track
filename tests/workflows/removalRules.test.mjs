@@ -113,8 +113,8 @@ test('Student Removal Workflow Invariants', async (t) => {
       { id: 'inv-1', student_id: 's-101', amount: 4500, status: 'paid' },
     ];
 
-    // Deactivating the student
-    const deactivatedStudent = { ...student, status: 'inactive' };
+    // Deactivating the student (archived)
+    const deactivatedStudent = { ...student, status: 'archived' };
 
     // Invariant: No cascade delete of records; ledger and academic history remain attached to s-101
     const studentAttendance = attendanceRecords.filter((a) => a.student_id === deactivatedStudent.id);
@@ -124,5 +124,61 @@ test('Student Removal Workflow Invariants', async (t) => {
     assert.equal(studentAttendance.length, 2, 'Attendance history retained');
     assert.equal(studentMarks.length, 1, 'Test marks retained');
     assert.equal(studentInvoices.length, 1, 'Fee audit trail retained');
+  });
+
+  await t.test('multi-academy teacher archive keeps access in other active academy and switches home academy', () => {
+    function simulateArchiveInAcademy(profile, memberships, targetAcademyId) {
+      const updatedMemberships = memberships.map((m) =>
+        m.academy_id === targetAcademyId ? { ...m, status: 'suspended' } : m
+      );
+      const remainingActive = updatedMemberships.filter((m) => m.status === 'active');
+      if (remainingActive.length > 0) {
+        return {
+          profile: {
+            ...profile,
+            account_status: 'active',
+            academy_id:
+              profile.academy_id === targetAcademyId
+                ? remainingActive[0].academy_id
+                : profile.academy_id,
+          },
+          memberships: updatedMemberships,
+        };
+      }
+      return {
+        profile: { ...profile, account_status: 'suspended' },
+        memberships: updatedMemberships,
+      };
+    }
+
+    const multiRes = simulateArchiveInAcademy(
+      { id: 't-1', academy_id: 'acad-a', account_status: 'active' },
+      [
+        { academy_id: 'acad-a', role: 'teacher', status: 'active' },
+        { academy_id: 'acad-b', role: 'teacher', status: 'active' },
+      ],
+      'acad-a'
+    );
+    assert.equal(multiRes.profile.account_status, 'active');
+    assert.equal(multiRes.profile.academy_id, 'acad-b');
+
+    const singleRes = simulateArchiveInAcademy(
+      { id: 't-2', academy_id: 'acad-a', account_status: 'active' },
+      [{ academy_id: 'acad-a', role: 'teacher', status: 'active' }],
+      'acad-a'
+    );
+    assert.equal(singleRes.profile.account_status, 'suspended');
+  });
+
+  await t.test('permanent delete is allowed only when zero history records exist', () => {
+    const canDelete = (counts) => Object.values(counts).every((c) => c === 0);
+    assert.equal(
+      canDelete({ attendance: 0, marks: 0, invoices: 0, payments: 0, leaves: 0, removals: 0, homework: 0 }),
+      true
+    );
+    assert.equal(
+      canDelete({ attendance: 1, marks: 0, invoices: 0, payments: 0, leaves: 0, removals: 0, homework: 0 }),
+      false
+    );
   });
 });

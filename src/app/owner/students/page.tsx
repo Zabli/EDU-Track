@@ -36,11 +36,6 @@ export default async function OwnerStudentsPage() {
     if (row.bform_cnic) privateCnicMap.set(row.student_id, row.bform_cnic);
   }
 
-  const students = (studentsRaw || []).map((s: any) => ({
-    ...s,
-    bform_cnic: privateCnicMap.get(s.id) || null,
-  }));
-
   // Fetch batches for initial assignment dropdown and class default fees
   const { data: batches } = await supabase
     .from('batches')
@@ -49,16 +44,55 @@ export default async function OwnerStudentsPage() {
     .eq('status', 'active')
     .order('name', { ascending: true });
 
-  // Fetch active batch_students links for fee calculation
-  const studentIds = (students || []).map((s) => s.id);
-  const { data: batchLinks } =
+  // Fetch active batch_students links and student history checks for Permanent Delete
+  const studentIds = (studentsRaw || []).map((s) => s.id);
+  const [
+    { data: batchLinks },
+    { data: activeFeePlans },
+    attHist,
+    attAuditHist,
+    testHist,
+    invHist,
+    payHist,
+    leaveHist,
+    remHist,
+    hwHist,
+  ] =
     studentIds.length > 0
-      ? await supabase
-          .from('batch_students')
-          .select('student_id, batch_id')
-          .in('student_id', studentIds)
-          .is('left_at', null)
-      : { data: [] };
+      ? await Promise.all([
+          supabase
+            .from('batch_students')
+            .select('student_id, batch_id')
+            .in('student_id', studentIds)
+            .is('left_at', null),
+          supabase
+            .from('fee_plans')
+            .select('student_id, batch_id, amount, is_manual')
+            .in('student_id', studentIds)
+            .eq('active', true),
+          supabase.from('attendance').select('student_id').in('student_id', studentIds),
+          supabase.from('attendance_audit_logs').select('student_id').in('student_id', studentIds),
+          supabase.from('test_results').select('student_id').in('student_id', studentIds),
+          supabase.from('fee_invoices').select('student_id').in('student_id', studentIds),
+          supabase.from('payments').select('student_id').in('student_id', studentIds),
+          supabase.from('leave_requests').select('student_id').in('student_id', studentIds),
+          supabase.from('student_removal_requests').select('student_id').in('student_id', studentIds),
+          supabase.from('homework_submissions').select('student_id').in('student_id', studentIds),
+        ])
+      : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }];
+
+  const studentHistoryIds = new Set<string>();
+  for (const res of [attHist, attAuditHist, testHist, invHist, payHist, leaveHist, remHist, hwHist]) {
+    for (const row of res.data || []) {
+      if ((row as any).student_id) studentHistoryIds.add((row as any).student_id);
+    }
+  }
+
+  const students = (studentsRaw || []).map((s: any) => ({
+    ...s,
+    bform_cnic: privateCnicMap.get(s.id) || null,
+    has_history: studentHistoryIds.has(s.id),
+  }));
 
   const isAcademyOwner = user.role === 'owner' && user.academyId === academyId;
 
@@ -94,6 +128,7 @@ export default async function OwnerStudentsPage() {
           students={students || []}
           batches={batches || []}
           batchLinks={batchLinks || []}
+          activeFeePlans={activeFeePlans || []}
           canPermanentDelete={isAcademyOwner}
         />
       </main>

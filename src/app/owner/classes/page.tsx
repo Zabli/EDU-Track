@@ -1,8 +1,10 @@
 import { getAuthenticatedUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
 import { DashboardHeader } from '@/components/layout/DashboardHeader';
 import { BatchManager } from '@/components/owner/BatchManager';
+import { isTeacherActiveInAcademyRecords } from '@/lib/batches/batchHelpers';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 
@@ -15,22 +17,106 @@ export default async function OwnerClassesPage() {
 
   const academyId = user.academyId!;
   const supabase = createClient();
+  const adminDb = createAdminClient();
 
-  // Fetch batches
-  const { data: batches } = await supabase
-    .from('batches')
-    .select('*')
-    .eq('academy_id', academyId)
-    .order('class_name', { ascending: true });
+  const [
+    { data: batches },
+    { data: memberships },
+    { data: academyProfiles },
+    { data: historyRows },
+  ] = await Promise.all([
+    supabase
+      .from('batches')
+      .select('*')
+      .eq('academy_id', academyId)
+      .order('class_name', { ascending: true }),
+    adminDb
+      .from('academy_memberships')
+      .select('academy_id, user_id, role, status')
+      .eq('academy_id', academyId)
+      .eq('role', 'teacher'),
+    adminDb
+      .from('profiles')
+      .select('id, academy_id, role, account_status, name')
+      .eq('academy_id', academyId),
+    supabase
+      .from('batch_teacher_history')
+      .select('id, batch_id, teacher_id, effective_from, created_at')
+      .eq('academy_id', academyId)
+      .order('effective_from', { ascending: false })
+      .order('created_at', { ascending: false }),
+  ]);
 
-  // Fetch teachers for dropdown
-  const { data: teachers } = await supabase
-    .from('profiles')
-    .select('id, name')
-    .eq('academy_id', academyId)
-    .eq('role', 'teacher')
-    .eq('account_status', 'active')
-    .order('name', { ascending: true });
+  // Also load profiles for any multi-academy teachers in memberships or history
+  const extraIds = Array.from(
+    new Set([
+      ...(memberships || []).map((m: any) => m.user_id),
+      ...(historyRows || []).map((h: any) => h.teacher_id).filter(Boolean),
+      ...(batches || []).map((b: any) => b.teacher_id).filter(Boolean),
+    ])
+  );
+  const existingProfileIds = new Set((academyProfiles || []).map((p: any) => p.id));
+  const missingIds = extraIds.filter((id) => !existingProfileIds.has(id));
+
+  let extraProfiles: any[] = [];
+  if (missingIds.length > 0) {
+    const { data } = await adminDb
+      .from('profiles')
+      .select('id, academy_id, role, account_status, name')
+      .in('id', missingIds);
+    extraProfiles = data || [];
+  }
+
+  const allProfiles = [...(academyProfiles || []), ...extraProfiles];
+  const profileNameMap = new Map<string, string>(
+    allProfiles.map((p: any) => [p.id, p.name || 'Unknown Teacher'])
+  );
+
+  // Active teachers only (mirrors is_active_teacher_in_academy)
+  const candidateTeacherIds = Array.from(
+    new Set([
+      ...(memberships || []).map((m: any) => m.user_id),
+      ...(academyProfiles || [])
+        .filter((p: any) => p.role === 'teacher')
+        .map((p: any) => p.id),
+    ])
+  );
+
+  const activeTeachers = candidateTeacherIds
+    .filter(
+      (id) =>
+        isTeacherActiveInAcademyRecords(academyId, id, memberships || [], allProfiles).active
+    )
+    .map((id) => ({
+      id,
+      name: profileNameMap.get(id) || 'Teacher',
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const activeTeacherIds = activeTeachers.map((t) => t.id);
+
+  const teacherHistoryByBatch: Record<
+    string,
+    Array<{
+      id: string;
+      teacher_id: string | null;
+      teacher_name: string | null;
+      effective_from: string;
+      created_at: string;
+    }>
+  > = {};
+
+  for (const row of historyRows || []) {
+    const list = teacherHistoryByBatch[row.batch_id] || [];
+    list.push({
+      id: row.id,
+      teacher_id: row.teacher_id,
+      teacher_name: row.teacher_id ? profileNameMap.get(row.teacher_id) || 'Former Teacher' : null,
+      effective_from: row.effective_from,
+      created_at: row.created_at,
+    });
+    teacherHistoryByBatch[row.batch_id] = list;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
@@ -62,7 +148,9 @@ export default async function OwnerClassesPage() {
         <BatchManager
           academyId={academyId}
           batches={batches || []}
-          teachers={teachers || []}
+          teachers={activeTeachers}
+          activeTeacherIds={activeTeacherIds}
+          teacherHistoryByBatch={teacherHistoryByBatch}
         />
       </main>
     </div>

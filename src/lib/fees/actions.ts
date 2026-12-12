@@ -3,7 +3,10 @@
 import { createClient } from '@/lib/supabase/server';
 import { getAuthenticatedUser } from '@/lib/auth/session';
 import { assertAcademyAccess, assertStudentSelfAccess } from '@/lib/auth/rbac';
-import { calculateStudentMonthlyFee, resolveStudentClassDefaultFee } from '@/lib/fees/pricing';
+import {
+  calculateStudentMonthlyFee,
+  resolveStudentInvoiceBaseFee,
+} from '@/lib/fees/pricing';
 import { revalidatePath } from 'next/cache';
 import crypto from 'crypto';
 
@@ -101,21 +104,32 @@ export async function generateMonthlyInvoices(formData: FormData): Promise<FeeAc
 
   const studentIds = students.map((s) => s.id);
 
-  // Fetch active classes (with default_monthly_fee) and active batch_students enrollments
-  const [{ data: batches, error: batchesErr }, { data: activeBatchLinks, error: linksErr }] =
-    await Promise.all([
-      supabase
-        .from('batches')
-        .select('id, class_name, default_monthly_fee')
-        .eq('academy_id', academyId)
-        .eq('status', 'active'),
-      supabase
-        .from('batch_students')
-        .select('student_id, batch_id')
-        .in('student_id', studentIds)
-        .is('left_at', null),
-    ]);
+  // Fetch active fee_plans, active classes (with default_monthly_fee), and active batch_students enrollments
+  const [
+    { data: activeFeePlans, error: feePlansErr },
+    { data: batches, error: batchesErr },
+    { data: activeBatchLinks, error: linksErr },
+  ] = await Promise.all([
+    supabase
+      .from('fee_plans')
+      .select('student_id, batch_id, amount, is_manual')
+      .in('student_id', studentIds)
+      .eq('active', true),
+    supabase
+      .from('batches')
+      .select('id, class_name, default_monthly_fee')
+      .eq('academy_id', academyId)
+      .eq('status', 'active'),
+    supabase
+      .from('batch_students')
+      .select('student_id, batch_id')
+      .in('student_id', studentIds)
+      .is('left_at', null),
+  ]);
 
+  if (feePlansErr) {
+    return { success: false, message: `Failed to load student fee plans: ${feePlansErr.message}` };
+  }
   if (batchesErr) {
     return { success: false, message: `Failed to load class fees: ${batchesErr.message}` };
   }
@@ -123,10 +137,11 @@ export async function generateMonthlyInvoices(formData: FormData): Promise<FeeAc
     return { success: false, message: `Failed to load class enrollments: ${linksErr.message}` };
   }
 
-  // Ensure a fallback fee exists if any student's class has no default_monthly_fee
+  // Ensure a fallback fee exists if any student has neither an active fee plan nor a class default_monthly_fee
   const resolvedFees = students.map((student) => {
-    const classDefaultFee = resolveStudentClassDefaultFee(
+    const classDefaultFee = resolveStudentInvoiceBaseFee(
       student,
+      activeFeePlans || [],
       batches || [],
       activeBatchLinks || [],
       batchId

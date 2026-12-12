@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Users,
   UserPlus,
@@ -14,6 +15,7 @@ import {
   Archive,
   RotateCcw,
   Wallet,
+  ArrowRightLeft,
 } from 'lucide-react';
 import {
   enrollStudent,
@@ -21,11 +23,13 @@ import {
   updateStudent,
   deleteStudentPermanently,
   updateStudentFeeAdjustment,
+  moveStudentBatch,
 } from '@/lib/academy/coreActions';
 import {
+  ActiveFeePlanLookup,
   BatchEnrollmentLink,
   calculateStudentMonthlyFee,
-  resolveStudentClassDefaultFee,
+  resolveStudentInvoiceBaseFee,
 } from '@/lib/fees/pricing';
 import { toPkrString } from '@/lib/formatters/currency';
 import {
@@ -51,6 +55,7 @@ interface StudentRecord {
   enrollment_date: string;
   fee_adjustment?: number | null;
   fee_adjustment_reason?: string | null;
+  has_history?: boolean;
 }
 
 interface BatchOption {
@@ -65,6 +70,7 @@ interface Props {
   students: StudentRecord[];
   batches: BatchOption[];
   batchLinks?: BatchEnrollmentLink[];
+  activeFeePlans?: ActiveFeePlanLookup[];
   canPermanentDelete?: boolean;
 }
 
@@ -73,8 +79,10 @@ export function StudentRosterManager({
   students: initialStudents,
   batches,
   batchLinks = [],
+  activeFeePlans = [],
   canPermanentDelete = false,
 }: Props) {
+  const router = useRouter();
   const [students, setStudents] = useState<StudentRecord[]>(initialStudents);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClass, setSelectedClass] = useState<string>('all');
@@ -82,6 +90,8 @@ export function StudentRosterManager({
   const [selectedStatus, setSelectedStatus] = useState<'all' | 'active' | 'archived'>('all');
   const [showEnrollModal, setShowEnrollModal] = useState(false);
   const [editingStudent, setEditingStudent] = useState<StudentRecord | null>(null);
+  const [movingStudent, setMovingStudent] = useState<StudentRecord | null>(null);
+  const [moveTargetBatchId, setMoveTargetBatchId] = useState<string>('');
   const [adjustingStudent, setAdjustingStudent] = useState<StudentRecord | null>(null);
   const [adjDirection, setAdjDirection] = useState<'increase' | 'decrease'>('decrease');
   const [adjAmount, setAdjAmount] = useState<string>('');
@@ -174,6 +184,33 @@ export function StudentRosterManager({
       }
     } catch {
       setModalError('An unexpected error occurred while updating the student.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleMoveBatch(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!movingStudent || !moveTargetBatchId) return;
+    setModalError(null);
+    setFeedback(null);
+    setLoading(true);
+
+    try {
+      const formData = new FormData();
+      formData.set('studentId', movingStudent.id);
+      formData.set('batchId', moveTargetBatchId);
+
+      const res = await moveStudentBatch(formData);
+      if (res.success) {
+        setFeedback({ type: 'success', message: res.message });
+        setMovingStudent(null);
+        router.refresh();
+      } else {
+        setModalError(res.message);
+      }
+    } catch {
+      setModalError('An unexpected error occurred while moving the student.');
     } finally {
       setLoading(false);
     }
@@ -453,7 +490,12 @@ export function StudentRosterManager({
           <>
             <div className="md:hidden divide-y divide-slate-200">
               {filteredStudents.map((s) => {
-                const classDefault = resolveStudentClassDefaultFee(s, batches, batchLinks);
+                const classDefault = resolveStudentInvoiceBaseFee(
+                  s,
+                  activeFeePlans,
+                  batches,
+                  batchLinks
+                );
                 const adjustment = Number(s.fee_adjustment ?? 0);
                 const finalFee =
                   classDefault !== null
@@ -551,6 +593,21 @@ export function StudentRosterManager({
                         <Wallet className="w-3 h-3" />
                         Adjust Fee
                       </button>
+                      {s.status === 'active' && batches.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setModalError(null);
+                            const currentLink = batchLinks.find((l) => l.student_id === s.id);
+                            setMoveTargetBatchId(currentLink?.batch_id || batches[0]?.id || '');
+                            setMovingStudent(s);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-2xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+                        >
+                          <ArrowRightLeft className="w-3 h-3" />
+                          Move Batch
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -581,7 +638,7 @@ export function StudentRosterManager({
                           Re-enroll
                         </button>
                       )}
-                      {canPermanentDelete && (
+                      {canPermanentDelete && !s.has_history && (
                         <button
                           type="button"
                           onClick={() => setDeletingStudent(s)}
@@ -612,7 +669,12 @@ export function StudentRosterManager({
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {filteredStudents.map((s) => {
-                    const classDefault = resolveStudentClassDefaultFee(s, batches, batchLinks);
+                    const classDefault = resolveStudentInvoiceBaseFee(
+                      s,
+                      activeFeePlans,
+                      batches,
+                      batchLinks
+                    );
                     const adjustment = Number(s.fee_adjustment ?? 0);
                     const finalFee =
                       classDefault !== null
@@ -743,6 +805,23 @@ export function StudentRosterManager({
                             Adjust Fee
                           </button>
 
+                          {s.status === 'active' && batches.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setModalError(null);
+                                const currentLink = batchLinks.find((l) => l.student_id === s.id);
+                                setMoveTargetBatchId(currentLink?.batch_id || batches[0]?.id || '');
+                                setMovingStudent(s);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 text-2xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+                              title="Move Student to Another Batch"
+                            >
+                              <ArrowRightLeft className="w-3 h-3" />
+                              Move Batch
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             onClick={() => {
@@ -776,7 +855,7 @@ export function StudentRosterManager({
                             </button>
                           )}
 
-                          {canPermanentDelete && (
+                          {canPermanentDelete && !s.has_history && (
                             <button
                               type="button"
                               onClick={() => setDeletingStudent(s)}
@@ -1167,9 +1246,88 @@ export function StudentRosterManager({
         </div>
       )}
 
+      {/* Move Batch Modal */}
+      {movingStudent && (
+        <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-sm max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <ArrowRightLeft className="w-5 h-5 text-brand-primary" />
+                Move Student to Another Batch
+              </h3>
+              <button
+                type="button"
+                onClick={() => setMovingStudent(null)}
+                className="text-slate-500 hover:text-slate-700 text-sm font-semibold"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 mb-4">
+              Student: <strong className="text-slate-900">{movingStudent.name}</strong> ({movingStudent.class_name})
+            </p>
+
+            {modalError && (
+              <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleMoveBatch} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Target Batch <span className="text-rose-600">*</span>
+                </label>
+                <select
+                  value={moveTargetBatchId}
+                  onChange={(e) => setMoveTargetBatchId(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 bg-white focus:ring-2 focus:ring-brand-primary focus:outline-none"
+                >
+                  {batches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.class_name} — {b.name}
+                      {b.default_monthly_fee !== null && b.default_monthly_fee !== undefined
+                        ? ` (${toPkrString(Number(b.default_monthly_fee))})`
+                        : ''}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-2xs text-slate-600 mt-1">
+                  Auto-pinned fees update to the new batch&apos;s fee. Manual fee plans stay untouched.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setMovingStudent(null)}
+                  className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="px-5 py-2 rounded-lg border border-brand-primary text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover transition-colors disabled:opacity-50"
+                >
+                  {loading ? 'Moving...' : 'Confirm Move'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Student Monthly Fee Adjustment Modal */}
       {adjustingStudent && (() => {
-        const classDefault = resolveStudentClassDefaultFee(adjustingStudent, batches, batchLinks);
+        const classDefault = resolveStudentInvoiceBaseFee(
+          adjustingStudent,
+          activeFeePlans,
+          batches,
+          batchLinks
+        );
         const parsedAmount = Number(adjAmount);
         const signedPreview =
           adjAmount.trim() !== '' && Number.isFinite(parsedAmount) && parsedAmount > 0

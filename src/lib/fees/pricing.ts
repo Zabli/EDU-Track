@@ -61,6 +61,32 @@ export function resolveStudentClassDefaultFee(
   return null;
 }
 
+export interface ActiveFeePlanLookup {
+  student_id: string;
+  batch_id?: string | null;
+  amount: number;
+  is_manual?: boolean;
+}
+
+/**
+ * Resolves the base monthly fee for invoice generation:
+ * 1. If the student has an active pinned/manual fee_plans row, use its amount first.
+ * 2. Otherwise fall back to resolveStudentClassDefaultFee.
+ */
+export function resolveStudentInvoiceBaseFee(
+  student: StudentFeeInput,
+  activeFeePlans: ActiveFeePlanLookup[],
+  batches: ClassFeeInfo[],
+  batchLinks: BatchEnrollmentLink[] = [],
+  targetBatchId?: string | null
+): number | null {
+  const activePlan = activeFeePlans.find((fp) => fp.student_id === student.id);
+  if (activePlan && activePlan.amount !== null && activePlan.amount !== undefined) {
+    return Number(activePlan.amount);
+  }
+  return resolveStudentClassDefaultFee(student, batches, batchLinks, targetBatchId);
+}
+
 /**
  * Computes the monthly invoice amount for a student:
  * - Uses classDefaultFee + adjustment if the class has a default monthly fee.

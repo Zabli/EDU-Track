@@ -628,11 +628,14 @@ export async function adminDeleteAcademy(academyId: string): Promise<AcademyActi
     const { error: attErr } = await db.from('attendance').delete().in('batch_id', batchIds);
     if (attErr) return { success: false, message: `Failed to delete attendance records: ${attErr.message}` };
 
+    const { error: hwErr } = await db.from('homework').delete().in('batch_id', batchIds);
+    if (hwErr) return { success: false, message: `Failed to delete homework: ${hwErr.message}` };
+
     const { error: bsBatchErr } = await db.from('batch_students').delete().in('batch_id', batchIds);
     if (bsBatchErr) return { success: false, message: `Failed to delete batch_students: ${bsBatchErr.message}` };
   }
 
-  // Student-scoped cascading deletes
+  // Student-scoped deletes (before students due to ON DELETE NO ACTION on history FKs)
   if (studentIds.length > 0) {
     const { data: invoiceRows, error: invFetchErr } = await db
       .from('fee_invoices')
@@ -657,6 +660,15 @@ export async function adminDeleteAcademy(academyId: string): Promise<AcademyActi
     const { error: fpErr } = await db.from('fee_plans').delete().in('student_id', studentIds);
     if (fpErr) return { success: false, message: `Failed to delete fee plans: ${fpErr.message}` };
 
+    const { error: hwSubErr } = await db.from('homework_submissions').delete().in('student_id', studentIds);
+    if (hwSubErr) return { success: false, message: `Failed to delete homework submissions: ${hwSubErr.message}` };
+
+    const { error: attAuditStuErr } = await db.from('attendance_audit_logs').delete().in('student_id', studentIds);
+    if (attAuditStuErr) return { success: false, message: `Failed to delete student attendance audit logs: ${attAuditStuErr.message}` };
+
+    const { error: attStuErr } = await db.from('attendance').delete().in('student_id', studentIds);
+    if (attStuErr) return { success: false, message: `Failed to delete student attendance records: ${attStuErr.message}` };
+
     const { error: bsStuErr } = await db.from('batch_students').delete().in('student_id', studentIds);
     if (bsStuErr) return { success: false, message: `Failed to delete batch_students: ${bsStuErr.message}` };
 
@@ -666,6 +678,8 @@ export async function adminDeleteAcademy(academyId: string): Promise<AcademyActi
 
   // Academy-scoped deletes
   const academyTables = [
+    'batch_teacher_history',
+    'teacher_pay_terms',
     'teacher_attendance',
     'teacher_payments',
     'student_removal_requests',
