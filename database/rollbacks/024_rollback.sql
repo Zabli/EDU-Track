@@ -1,0 +1,3 @@
+BEGIN;
+GRANT EXECUTE ON FUNCTION public.save_batch_with_pinning(UUID, TEXT, TEXT, TEXT, TEXT, UUID, NUMERIC) TO anon;
+COMMIT;

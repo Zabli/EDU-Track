@@ -112,3 +112,32 @@ ORDER BY s.academy_id, s.name, s.id;
 --   Action (variant): Rename batch_1 to 'Class 12' with fee 6000.
 --   Assert: stu_b (resolved amount was NULL) gets NO fee_plans row from v_new_fee (same if a 'Class 12' batch had fee 0).
 ```
+
+---
+
+## Permissions Check (Migration 024)
+
+Verify that `anon` cannot execute `save_batch_with_pinning`:
+
+```sql
+SELECT
+    has_function_privilege(
+        'anon',
+        'public.save_batch_with_pinning(uuid,text,text,text,text,uuid,numeric)',
+        'EXECUTE'
+    ) AS anon_can_execute,
+    has_function_privilege(
+        'authenticated',
+        'public.save_batch_with_pinning(uuid,text,text,text,text,uuid,numeric)',
+        'EXECUTE'
+    ) AS authenticated_can_execute;
+-- Expected: anon_can_execute = false, authenticated_can_execute = true
+```
+
+---
+
+## Rule for Future Migrations Creating Functions
+
+For every new function created in future migrations:
+- Always run `REVOKE EXECUTE ON FUNCTION ... FROM anon, PUBLIC;`
+- Only `GRANT EXECUTE ON FUNCTION ... TO authenticated;` (or `service_role` where needed).
