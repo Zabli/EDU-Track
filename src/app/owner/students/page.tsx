@@ -62,9 +62,10 @@ export default async function OwnerStudentsPage() {
       ? await Promise.all([
           supabase
             .from('batch_students')
-            .select('student_id, batch_id')
+            .select('id, student_id, batch_id')
             .in('student_id', studentIds)
-            .is('left_at', null),
+            .is('left_at', null)
+            .order('id', { ascending: true }),
           supabase
             .from('fee_plans')
             .select('student_id, batch_id, amount, is_manual')

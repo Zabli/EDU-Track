@@ -11,6 +11,7 @@ export interface StudentFeeInput {
 }
 
 export interface BatchEnrollmentLink {
+  id?: string;
   student_id: string;
   batch_id: string;
 }
@@ -18,8 +19,8 @@ export interface BatchEnrollmentLink {
 /**
  * Resolves the class default monthly fee for a student:
  * 1. If a target batchId is given and has a default_monthly_fee, use it.
- * 2. Otherwise check the student's active batch_students enrollments for a batch with default_monthly_fee.
- * 3. Otherwise match any active batch in the academy with the same class_name (case-insensitive) that has a default_monthly_fee.
+ * 2. Otherwise check the student's active batch_students enrollments (ordered by link id ASC) for a batch with default_monthly_fee.
+ * 3. Otherwise match any active batch in the academy (ordered by batch id ASC) with the same class_name (case-insensitive) that has a default_monthly_fee.
  * Returns null if no class default fee is set.
  */
 export function resolveStudentClassDefaultFee(
@@ -28,7 +29,12 @@ export function resolveStudentClassDefaultFee(
   batchLinks: BatchEnrollmentLink[] = [],
   targetBatchId?: string | null
 ): number | null {
-  const batchById = new Map(batches.map((b) => [b.id, b]));
+  const sortedBatches = [...batches].sort((a, b) => a.id.localeCompare(b.id));
+  const sortedLinks = [...batchLinks].sort((a, b) => {
+    if (a.id && b.id) return a.id.localeCompare(b.id);
+    return 0;
+  });
+  const batchById = new Map(sortedBatches.map((b) => [b.id, b]));
 
   if (targetBatchId) {
     const targetBatch = batchById.get(targetBatchId);
@@ -37,7 +43,7 @@ export function resolveStudentClassDefaultFee(
     }
   }
 
-  for (const link of batchLinks) {
+  for (const link of sortedLinks) {
     if (link.student_id !== student.id) continue;
     const enrolledBatch = batchById.get(link.batch_id);
     if (enrolledBatch && enrolledBatch.default_monthly_fee !== null && enrolledBatch.default_monthly_fee !== undefined) {
@@ -47,7 +53,7 @@ export function resolveStudentClassDefaultFee(
 
   const normalizedStudentClass = student.class_name?.trim().toLowerCase() || '';
   if (normalizedStudentClass) {
-    const classMatch = batches.find(
+    const classMatch = sortedBatches.find(
       (b) =>
         b.class_name?.trim().toLowerCase() === normalizedStudentClass &&
         b.default_monthly_fee !== null &&

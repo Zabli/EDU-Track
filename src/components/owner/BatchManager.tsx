@@ -602,27 +602,28 @@ export function BatchManager({
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   Assigned Teacher
                 </label>
-                {editingBatch.teacher_id && !activeTeacherSet.has(editingBatch.teacher_id) && (
-                  <p className="mb-1.5 text-2xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
-                    Teacher archived - reassign: previously assigned to {editingBatch.teacher_name || 'an archived teacher'}. Select an active teacher or &quot;None - Principal Managed&quot;.
-                  </p>
-                )}
                 <select
                   name="teacherId"
-                  defaultValue={
-                    editingBatch.teacher_id && activeTeacherSet.has(editingBatch.teacher_id)
-                      ? editingBatch.teacher_id
-                      : ''
-                  }
+                  defaultValue={editingBatch.teacher_id || ''}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 focus:ring-2 focus:ring-brand-primary focus:outline-none bg-white"
                 >
                   <option value="">None - Principal Managed</option>
+                  {editingBatch.teacher_id && !activeTeacherSet.has(editingBatch.teacher_id) && (
+                    <option value={editingBatch.teacher_id}>
+                      {editingBatch.teacher_name || 'Former Teacher'} (archived)
+                    </option>
+                  )}
                   {teachers.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
                     </option>
                   ))}
                 </select>
+                {editingBatch.teacher_id && !activeTeacherSet.has(editingBatch.teacher_id) && (
+                  <p className="mt-1.5 text-2xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
+                    This teacher is archived. Choose a new teacher or keep as is.
+                  </p>
+                )}
               </div>
 
               <div>

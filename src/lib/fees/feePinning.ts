@@ -1,4 +1,8 @@
-import { computeFeeToPinOnBatchFeeSave } from '@/lib/batches/batchHelpers';
+import {
+  BatchEnrollmentLink,
+  ClassFeeInfo,
+  resolveStudentClassDefaultFee,
+} from '@/lib/fees/pricing';
 
 export interface ActiveFeePlanSummary {
   id: string;
@@ -187,83 +191,57 @@ export async function pinFeeOnStudentMove(
 }
 
 /**
- * IMPORTANT RULE:
- * Before saving a batch's default_monthly_fee, find every active student in that batch
- * (batch_students.left_at IS NULL AND students.status = 'active') who has no active fee_plans row,
- * and pin them to oldFee (if > 0) or newFee (if > 0).
- * Returns insertedIds so caller can compensate (delete) if saving the batch subsequently fails.
+ * Finds active students with NO active batch_students link and NO active fee_plans row
+ * whose class_name resolves to targetBatchId via resolveStudentClassDefaultFee.
  */
-export async function pinActiveBatchStudentsBeforeFeeSave(
-  adminDb: any,
-  params: {
-    batchId: string;
-    oldFee: number | null | undefined;
-    newFee: number | null | undefined;
-    effectiveFrom: string;
-  }
-): Promise<{ success: boolean; insertedIds: string[]; error?: string }> {
-  const { batchId, oldFee, newFee, effectiveFrom } = params;
-  const pinAmount = computeFeeToPinOnBatchFeeSave(oldFee, newFee);
+export function findUnpinnedFallbackStudentIdsForBatch(params: {
+  targetBatchId: string;
+  academyBatches: ClassFeeInfo[];
+  activeStudents: Array<{ id: string; class_name: string }>;
+  activeBatchLinks: BatchEnrollmentLink[];
+  existingActivePlanStudentIds: Set<string>;
+}): string[] {
+  const {
+    targetBatchId,
+    academyBatches,
+    activeStudents,
+    activeBatchLinks,
+    existingActivePlanStudentIds,
+  } = params;
 
-  if (!pinAmount || pinAmount <= 0) {
-    return { success: true, insertedIds: [] };
-  }
+  const sortedBatches = [...academyBatches].sort((a, b) => a.id.localeCompare(b.id));
+  const targetBatch = sortedBatches.find((b) => b.id === targetBatchId);
+  if (!targetBatch) return [];
 
-  const { data: links, error: linkErr } = await adminDb
-    .from('batch_students')
-    .select('student_id, students!inner(id, status)')
-    .eq('batch_id', batchId)
-    .is('left_at', null)
-    .eq('students.status', 'active');
+  const linkedStudentIds = new Set(activeBatchLinks.map((l) => l.student_id));
+  const normalizedTargetClass = targetBatch.class_name?.trim().toLowerCase() || '';
+  if (!normalizedTargetClass) return [];
 
-  if (linkErr) {
-    return { success: false, insertedIds: [], error: linkErr.message };
-  }
+  // Mirror resolveStudentClassDefaultFee Step 3: first active batch (by id ASC) with matching
+  // class_name that has a non-null default_monthly_fee (or targetBatch itself if none has a fee).
+  const firstBatchWithFee = sortedBatches.find(
+    (b) =>
+      b.class_name?.trim().toLowerCase() === normalizedTargetClass &&
+      b.default_monthly_fee !== null &&
+      b.default_monthly_fee !== undefined
+  );
 
-  const studentIds = Array.from(new Set((links || []).map((l: any) => l.student_id as string)));
-  if (studentIds.length === 0) {
-    return { success: true, insertedIds: [] };
-  }
-
-  const { data: existingPlans, error: planErr } = await adminDb
-    .from('fee_plans')
-    .select('student_id')
-    .in('student_id', studentIds)
-    .eq('active', true);
-
-  if (planErr) {
-    return { success: false, insertedIds: [], error: planErr.message };
+  if (firstBatchWithFee && firstBatchWithFee.id !== targetBatchId) {
+    return [];
   }
 
-  const alreadyPinned = new Set((existingPlans || []).map((p: any) => p.student_id as string));
-  const toInsert = studentIds
-    .filter((id) => !alreadyPinned.has(id))
-    .map((studentId) => ({
-      student_id: studentId,
-      batch_id: batchId,
-      amount: pinAmount,
-      billing_freq: 'monthly',
-      due_day: 10,
-      active: true,
-      effective_from: effectiveFrom,
-      is_manual: false,
-    }));
+  return activeStudents
+    .filter((s) => {
+      if (existingActivePlanStudentIds.has(s.id)) return false;
+      if (linkedStudentIds.has(s.id)) return false;
+      if ((s.class_name?.trim().toLowerCase() || '') !== normalizedTargetClass) return false;
 
-  if (toInsert.length === 0) {
-    return { success: true, insertedIds: [] };
-  }
-
-  const { data: inserted, error: insertErr } = await adminDb
-    .from('fee_plans')
-    .insert(toInsert)
-    .select('id');
-
-  if (insertErr) {
-    return { success: false, insertedIds: [], error: insertErr.message };
-  }
-
-  return {
-    success: true,
-    insertedIds: (inserted || []).map((r: any) => r.id as string),
-  };
+      if (firstBatchWithFee) {
+        const resolved = resolveStudentClassDefaultFee(s, sortedBatches, []);
+        return resolved !== null;
+      }
+      // First time setting a fee on this batch when no batch for that class_name has a fee yet
+      return true;
+    })
+    .map((s) => s.id);
 }

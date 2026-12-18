@@ -19,7 +19,6 @@ import {
   shouldRecordTeacherHistory,
 } from '@/lib/batches/batchHelpers';
 import {
-  pinActiveBatchStudentsBeforeFeeSave,
   pinFeeOnStudentEnroll,
   pinFeeOnStudentMove,
 } from '@/lib/fees/feePinning';
@@ -159,11 +158,10 @@ export async function updateBatch(formData: FormData): Promise<CoreActionResult>
 
   const { name, className, subject, schedule, teacherId, defaultMonthlyFee } = parsed.data;
   const supabase = createClient();
-  const adminDb = createAdminClient();
 
   const { data: existing, error: fetchErr } = await supabase
     .from('batches')
-    .select('id, academy_id, teacher_id, teacher_name, default_monthly_fee, student_count')
+    .select('id, academy_id, teacher_id')
     .eq('id', batchId)
     .single();
 
@@ -176,8 +174,9 @@ export async function updateBatch(formData: FormData): Promise<CoreActionResult>
   }
   assertAcademyAccess(user, existing.academy_id);
 
-  let teacherName: string | null = null;
-  if (teacherId) {
+  // Validate teacher only when the assigned teacher is actually changing
+  if (teacherId && shouldRecordTeacherHistory(existing.teacher_id, teacherId)) {
+    const adminDb = createAdminClient();
     const teacherCheck = await verifyActiveTeacherInAcademy(adminDb, existing.academy_id, teacherId);
     if (!teacherCheck.active) {
       return {
@@ -185,62 +184,23 @@ export async function updateBatch(formData: FormData): Promise<CoreActionResult>
         message: 'Selected teacher is archived or not an active teacher in this academy.',
       };
     }
-    teacherName = teacherCheck.teacherName;
   }
 
-  const karachiDate = getTodayKarachiDate();
-  const pinRes = await pinActiveBatchStudentsBeforeFeeSave(adminDb, {
-    batchId: existing.id,
-    oldFee: existing.default_monthly_fee,
-    newFee: defaultMonthlyFee,
-    effectiveFrom: karachiDate,
+  const { data: updated, error: rpcErr } = await supabase.rpc('save_batch_with_pinning', {
+    p_batch_id: existing.id,
+    p_name: name,
+    p_class_name: className,
+    p_subject: subject,
+    p_schedule: schedule,
+    p_teacher_id: teacherId,
+    p_default_monthly_fee: defaultMonthlyFee,
   });
 
-  if (!pinRes.success) {
+  if (rpcErr || !updated) {
     return {
       success: false,
-      message: `Failed to pin existing students' fees before updating batch: ${pinRes.error}`,
+      message: rpcErr?.message || 'Failed to update batch.',
     };
-  }
-
-  const { data: updated, error: updateErr } = await supabase
-    .from('batches')
-    .update({
-      name,
-      class_name: className,
-      subject,
-      schedule,
-      teacher_id: teacherId,
-      teacher_name: teacherName,
-      default_monthly_fee: defaultMonthlyFee,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', existing.id)
-    .eq('academy_id', user.academyId)
-    .select('id, name, class_name, subject, schedule, teacher_id, teacher_name, student_count, default_monthly_fee, status')
-    .single();
-
-  if (updateErr || !updated) {
-    if (pinRes.insertedIds.length > 0) {
-      await adminDb.from('fee_plans').delete().in('id', pinRes.insertedIds);
-    }
-    return { success: false, message: updateErr?.message || 'Failed to update batch.' };
-  }
-
-  if (shouldRecordTeacherHistory(existing.teacher_id, teacherId)) {
-    const { error: histErr } = await supabase.from('batch_teacher_history').insert({
-      academy_id: existing.academy_id,
-      batch_id: existing.id,
-      teacher_id: teacherId,
-      effective_from: karachiDate,
-      created_by: user.userId,
-    });
-    if (histErr) {
-      return {
-        success: false,
-        message: `Batch updated, but failed to record teacher history: ${histErr.message}`,
-      };
-    }
   }
 
   revalidatePath('/owner');
@@ -1224,10 +1184,9 @@ export async function updateBatchDefaultFee(formData: FormData): Promise<CoreAct
   }
 
   const supabase = createClient();
-  const adminDb = createAdminClient();
   const { data: batch, error: fetchErr } = await supabase
     .from('batches')
-    .select('id, academy_id, name, default_monthly_fee')
+    .select('id, academy_id, name, class_name, subject, schedule, teacher_id')
     .eq('id', batchId)
     .single();
 
@@ -1241,38 +1200,27 @@ export async function updateBatchDefaultFee(formData: FormData): Promise<CoreAct
 
   assertAcademyAccess(user, batch.academy_id);
 
-  const karachiDate = getTodayKarachiDate();
-  const pinRes = await pinActiveBatchStudentsBeforeFeeSave(adminDb, {
-    batchId: batch.id,
-    oldFee: batch.default_monthly_fee,
-    newFee: defaultMonthlyFee,
-    effectiveFrom: karachiDate,
+  const { data: updatedBatch, error: rpcErr } = await supabase.rpc('save_batch_with_pinning', {
+    p_batch_id: batch.id,
+    p_name: batch.name,
+    p_class_name: batch.class_name,
+    p_subject: batch.subject,
+    p_schedule: batch.schedule,
+    p_teacher_id: batch.teacher_id,
+    p_default_monthly_fee: defaultMonthlyFee,
   });
 
-  if (!pinRes.success) {
+  if (rpcErr || !updatedBatch) {
     return {
       success: false,
-      message: `Failed to pin existing students' fees before saving: ${pinRes.error}`,
+      message: rpcErr?.message || 'Failed to update class default fee.',
     };
   }
 
-  const { data: updated, error: updateErr } = await supabase
-    .from('batches')
-    .update({
-      default_monthly_fee: defaultMonthlyFee,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', batchId)
-    .eq('academy_id', user.academyId)
-    .select('id, default_monthly_fee')
-    .single();
-
-  if (updateErr || !updated) {
-    if (pinRes.insertedIds.length > 0) {
-      await adminDb.from('fee_plans').delete().in('id', pinRes.insertedIds);
-    }
-    return { success: false, message: updateErr?.message || 'Failed to update class default fee.' };
-  }
+  const updated = {
+    id: batch.id,
+    default_monthly_fee: updatedBatch.default_monthly_fee ?? defaultMonthlyFee,
+  };
 
   revalidatePath('/owner/classes');
   revalidatePath('/owner/students');

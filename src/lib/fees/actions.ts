@@ -119,12 +119,14 @@ export async function generateMonthlyInvoices(formData: FormData): Promise<FeeAc
       .from('batches')
       .select('id, class_name, default_monthly_fee')
       .eq('academy_id', academyId)
-      .eq('status', 'active'),
+      .eq('status', 'active')
+      .order('id', { ascending: true }),
     supabase
       .from('batch_students')
-      .select('student_id, batch_id')
+      .select('id, student_id, batch_id')
       .in('student_id', studentIds)
-      .is('left_at', null),
+      .is('left_at', null)
+      .order('id', { ascending: true }),
   ]);
 
   if (feePlansErr) {
