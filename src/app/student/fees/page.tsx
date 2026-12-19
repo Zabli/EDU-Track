@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { DashboardHeader } from '@/components/layout/DashboardHeader';
 import { StudentFeePortal } from '@/components/student/StudentFeePortal';
 import { getStudentFeeLedger } from '@/lib/fees/actions';
+import { getTodayKarachiDate } from '@/lib/attendance/owner-overview';
 import { CreditCard, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
@@ -95,6 +96,7 @@ export default async function StudentFeesPage() {
           rollNo={student.class_name || '—'}
           academyName={user.academyName}
           academyLogoUrl={user.academyLogoUrl}
+          karachiToday={getTodayKarachiDate()}
         />
       </main>
     </div>

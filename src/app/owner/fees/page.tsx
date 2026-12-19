@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { DashboardHeader } from '@/components/layout/DashboardHeader';
 import { FeeManager } from '@/components/owner/FeeManager';
 import { getAcademyFeeManagementData } from '@/lib/fees/actions';
+import { getTodayKarachiDate } from '@/lib/attendance/owner-overview';
 import { CreditCard, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
@@ -45,6 +46,16 @@ export default async function OwnerFeesPage() {
     pendingCount: 0,
   };
 
+  const formattedVerified = (res.verifiedPayments || []).map((pay: any) => {
+    const inv = Array.isArray(pay.fee_invoices) ? pay.fee_invoices[0] : pay.fee_invoices;
+    const stu = inv ? (Array.isArray(inv.students) ? inv.students[0] : inv.students) : null;
+    return {
+      ...pay,
+      fee_invoices: inv ? { ...inv, students: stu } : null,
+    };
+  });
+
+  const karachiToday = getTodayKarachiDate();
   const isAcademyOwner = user.role === 'owner' && user.academyId === academyId;
 
   return (
@@ -80,7 +91,9 @@ export default async function OwnerFeesPage() {
           summary={res.summary || defaultSummary}
           invoices={formattedInvoices}
           pendingPayments={formattedPending}
+          verifiedPayments={formattedVerified}
           batches={res.batches || []}
+          karachiToday={karachiToday}
           canRecordManualPayment={isAcademyOwner}
         />
       </main>

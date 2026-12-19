@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { resolveStudentClassDefaultFee, calculateStudentMonthlyFee } from '../../src/lib/fees/pricing.ts';
+import {
+  formatFeeRpcError,
+  isInvoiceOverdue,
+  isSafeHttpsProofUrl,
+  validateProofImageUrl,
+} from '../../src/lib/fees/feeSafety.ts';
 
 /**
  * Pure functions modeling Fees, Invoicing & Payment Proof Invariants
@@ -377,5 +385,57 @@ test('Fees, Invoicing & Payment Proof Verification Workflows', async (t) => {
 
     // Large negative adjustment clamps safely to 0
     assert.equal(calculateStudentMonthlyFee(1000, -1500, 3000), 0);
+  });
+
+  await t.test('Proof URL validation accepts only https:// URLs <= 500 chars', () => {
+    assert.deepEqual(validateProofImageUrl(''), { ok: true, url: null });
+    assert.deepEqual(validateProofImageUrl(null), { ok: true, url: null });
+
+    const valid = 'https://example.com/receipts/123.png';
+    assert.deepEqual(validateProofImageUrl(valid), { ok: true, url: valid });
+    assert.equal(isSafeHttpsProofUrl(valid), true);
+
+    assert.equal(validateProofImageUrl('http://example.com/receipt.png').ok, false);
+    assert.equal(validateProofImageUrl('javascript:alert(1)').ok, false);
+    assert.equal(validateProofImageUrl('data:image/png;base64,abc').ok, false);
+    assert.equal(isSafeHttpsProofUrl('http://example.com/receipt.png'), false);
+    assert.equal(isSafeHttpsProofUrl('javascript:alert(1)'), false);
+
+    const tooLong = `https://example.com/${'a'.repeat(500)}`;
+    assert.equal(validateProofImageUrl(tooLong).ok, false);
+    assert.equal(isSafeHttpsProofUrl(tooLong), false);
+  });
+
+  await t.test('Friendly fee RPC error mapping and overdue check (including partial invoices)', () => {
+    assert.match(formatFeeRpcError('This invoice is already fully paid.'), /already been fully paid/i);
+    assert.match(formatFeeRpcError('Payment amount (5000) exceeds remaining balance (2000).'), /cannot exceed the remaining balance/i);
+    assert.match(formatFeeRpcError('Payment has already been marked verified.'), /already been reviewed/i);
+    assert.match(formatFeeRpcError('Forbidden: only the academy owner can verify payment proofs.'), /do not have permission/i);
+    assert.match(formatFeeRpcError('Idempotency key conflict: key belongs to another user or invoice.'), /another user or invoice/i);
+
+    assert.equal(isInvoiceOverdue('partial', '2026-12-10', '2026-12-19'), true);
+    assert.equal(isInvoiceOverdue('unpaid', '2026-12-10', '2026-12-19'), true);
+    assert.equal(isInvoiceOverdue('paid', '2026-12-10', '2026-12-19'), false);
+    assert.equal(isInvoiceOverdue('partial', '2026-12-19', '2026-12-19'), false);
+  });
+
+  await t.test('Fee server actions use 026 RPCs with zero direct payments or fee_invoices updates', () => {
+    const feeActions = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'lib', 'fees', 'actions.ts'),
+      'utf8'
+    );
+    assert.ok(feeActions.includes(".rpc('record_manual_payment'"));
+    assert.ok(feeActions.includes(".rpc('submit_payment_proof'"));
+    assert.ok(feeActions.includes(".rpc('verify_payment_proof'"));
+    assert.ok(feeActions.includes(".rpc('reverse_payment'"));
+
+    assert.equal(/\.from\(['"]payments['"]\)\s*\.\s*(insert|update|upsert|delete)\s*\(/.test(feeActions), false);
+    assert.equal(/\.from\(['"]fee_invoices['"]\)\s*\.\s*(update|delete)\s*\(/.test(feeActions), false);
+
+    const teacherActions = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'lib', 'teachers', 'actions.ts'),
+      'utf8'
+    );
+    assert.equal(teacherActions.includes("status === 'pending_verification'"), false);
   });
 });

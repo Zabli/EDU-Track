@@ -6,8 +6,10 @@ import {
   generateMonthlyInvoices,
   verifyPaymentProof,
   recordManualPayment,
+  reversePayment,
   PaymentMethod,
 } from '@/lib/fees/actions';
+import { isInvoiceOverdue, isSafeHttpsProofUrl } from '@/lib/fees/feeSafety';
 import { toPkrString } from '@/lib/formatters/currency';
 import {
   CreditCard,
@@ -25,6 +27,7 @@ import {
   ShieldCheck,
   CheckCheck,
   Banknote,
+  RotateCcw,
 } from 'lucide-react';
 
 interface PendingPayment {
@@ -82,27 +85,59 @@ interface BatchFeeOption {
   default_monthly_fee?: number | null;
 }
 
+interface VerifiedPaymentRow {
+  id: string;
+  invoice_id: string;
+  student_id: string;
+  student_name: string;
+  amount: number;
+  method: string;
+  receipt_number: string | null;
+  notes: string | null;
+  verified_at: string | null;
+  created_at: string;
+  isReversed?: boolean;
+  fee_invoices?: {
+    billing_month: string;
+    amount_due: number;
+    students?: {
+      full_name: string;
+      roll_no: string;
+    } | null;
+  } | null;
+}
+
 export function FeeManager({
   academyId,
   summary,
   invoices: initialInvoices,
   pendingPayments: initialPending,
+  verifiedPayments: initialVerified = [],
   batches = [],
+  karachiToday = new Date().toISOString().slice(0, 10),
   canRecordManualPayment = false,
 }: {
   academyId: string;
   summary: AcademyFeeSummary;
   invoices: InvoiceRow[];
   pendingPayments: PendingPayment[];
+  verifiedPayments?: VerifiedPaymentRow[];
   batches?: BatchFeeOption[];
+  karachiToday?: string;
   canRecordManualPayment?: boolean;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'pending' | 'invoices'>('pending');
+  const [activeTab, setActiveTab] = useState<'pending' | 'invoices' | 'verified'>('pending');
   const [pendingList, setPendingList] = useState<PendingPayment[]>(initialPending);
+  const [verifiedList, setVerifiedList] = useState<VerifiedPaymentRow[]>(initialVerified);
   const [invoices, setInvoices] = useState<InvoiceRow[]>(initialInvoices);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  // Reverse payment modal state
+  const [reverseModal, setReverseModal] = useState<VerifiedPaymentRow | null>(null);
+  const [reverseReason, setReverseReason] = useState('');
+  const [reversing, setReversing] = useState(false);
 
   // Verify modal state
   const [verifyModal, setVerifyModal] = useState<{
@@ -120,6 +155,7 @@ export function FeeManager({
   const [manualMethod, setManualMethod] = useState<PaymentMethod>('cash');
   const [manualDate, setManualDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [manualNotes, setManualNotes] = useState<string>('');
+  const [manualIdempotencyKey, setManualIdempotencyKey] = useState<string>('');
   const [recordingPayment, setRecordingPayment] = useState(false);
 
   // Generate Invoices modal state
@@ -167,9 +203,36 @@ export function FeeManager({
     setManualPayInvoice(inv);
     setManualAmount(remaining > 0 ? String(remaining) : '');
     setManualMethod('cash');
-    setManualDate(new Date().toISOString().slice(0, 10));
+    setManualDate(karachiToday);
     setManualNotes('');
+    setManualIdempotencyKey(crypto.randomUUID());
     setMessage(null);
+  }
+
+  async function handleConfirmReverse(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reverseModal || !reverseReason.trim()) return;
+    setReversing(true);
+    setMessage(null);
+
+    try {
+      const res = await reversePayment(reverseModal.id, reverseReason.trim());
+      if (res.success) {
+        setVerifiedList((prev) =>
+          prev.map((p) => (p.id === reverseModal.id ? { ...p, isReversed: true } : p))
+        );
+        setMessage({ type: 'success', text: res.message });
+        setReverseModal(null);
+        setReverseReason('');
+        router.refresh();
+      } else {
+        setMessage({ type: 'error', text: res.message });
+      }
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.message || 'Failed to reverse payment.' });
+    } finally {
+      setReversing(false);
+    }
   }
 
   async function handleRecordManualPayment(e: React.FormEvent) {
@@ -201,6 +264,7 @@ export function FeeManager({
     formData.append('amount', String(amountNum));
     formData.append('method', manualMethod);
     formData.append('paymentDate', manualDate);
+    formData.append('idempotencyKey', manualIdempotencyKey);
     if (manualNotes.trim()) {
       formData.append('notes', manualNotes.trim());
     }
@@ -262,8 +326,18 @@ export function FeeManager({
     }
   }
 
+  const pendingInvoiceIds = new Set(pendingList.map((p) => p.invoice_id));
+
   const filteredInvoices = invoices.filter((inv) => {
-    if (statusFilter !== 'all' && inv.status !== statusFilter) return false;
+    if (statusFilter === 'pending_verification') {
+      if (!pendingInvoiceIds.has(inv.id)) return false;
+    } else if (statusFilter === 'overdue') {
+      if (!isInvoiceOverdue(inv.status, inv.due_date, karachiToday) && inv.status !== 'overdue') {
+        return false;
+      }
+    } else if (statusFilter !== 'all' && inv.status !== statusFilter) {
+      return false;
+    }
     if (search) {
       const q = search.toLowerCase();
       const sName = inv.students?.full_name?.toLowerCase() || '';
@@ -375,6 +449,19 @@ export function FeeManager({
           >
             All Invoices ({invoices.length})
           </button>
+          {canRecordManualPayment && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('verified')}
+              className={`px-4 py-2 rounded-lg border text-sm font-semibold transition ${
+                activeTab === 'verified'
+                  ? 'border-emerald-700 bg-emerald-600 text-white'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              Verified Payments ({verifiedList.length})
+            </button>
+          )}
         </div>
 
         <button
@@ -448,12 +535,12 @@ export function FeeManager({
                       </p>
                     )}
 
-                    {pay.proof_image_url && (
+                    {isSafeHttpsProofUrl(pay.proof_image_url) && (
                       <div className="pt-1">
                         <a
                           href={pay.proof_image_url}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-semibold underline"
                         >
                           <ExternalLink className="w-3.5 h-3.5" /> View Uploaded Screenshot / Proof Slip
@@ -571,10 +658,12 @@ export function FeeManager({
                   const remaining = Number(
                     Math.max(0, Number(inv.amount_due) - Number(inv.amount_paid || 0)).toFixed(2)
                   );
+                  const hasPendingProof = pendingInvoiceIds.has(inv.id);
+                  const overdueFlag = isInvoiceOverdue(inv.status, inv.due_date, karachiToday);
                   const canRecord =
                     canRecordManualPayment &&
                     remaining > 0 &&
-                    (inv.status === 'unpaid' || inv.status === 'partial' || inv.status === 'overdue');
+                    inv.status !== 'paid';
 
                   return (
                     <div key={inv.id} className="p-4 space-y-2.5 text-xs">
@@ -588,21 +677,31 @@ export function FeeManager({
                             {inv.billing_month}
                           </div>
                         </div>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold capitalize ${
-                            inv.status === 'paid'
-                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                              : inv.status === 'pending_verification'
-                              ? 'bg-amber-50 border-amber-200 text-amber-800'
-                              : inv.status === 'overdue'
-                              ? 'bg-rose-50 border-rose-200 text-rose-800'
-                              : inv.status === 'partial'
-                              ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
-                              : 'bg-slate-50 border-slate-200 text-slate-800'
-                          }`}
-                        >
-                          {inv.status.replace('_', ' ')}
-                        </span>
+                        <div className="flex flex-wrap items-center justify-end gap-1">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold capitalize ${
+                              inv.status === 'paid'
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                : inv.status === 'overdue'
+                                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                                : inv.status === 'partial'
+                                ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
+                                : 'bg-slate-50 border-slate-200 text-slate-800'
+                            }`}
+                          >
+                            {inv.status.replace('_', ' ')}
+                          </span>
+                          {overdueFlag && inv.status !== 'overdue' && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-rose-50 border-rose-200 text-rose-800 text-[11px] font-semibold">
+                              Overdue
+                            </span>
+                          )}
+                          {hasPendingProof && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-amber-50 border-amber-200 text-amber-800 text-[11px] font-semibold">
+                              Pending Verification
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center justify-between text-slate-600">
                         <span>Due: <strong className="font-mono text-slate-900">{toPkrString(inv.amount_due)}</strong></span>
@@ -647,10 +746,12 @@ export function FeeManager({
                       const remaining = Number(
                         Math.max(0, Number(inv.amount_due) - Number(inv.amount_paid || 0)).toFixed(2)
                       );
+                      const hasPendingProof = pendingInvoiceIds.has(inv.id);
+                      const overdueFlag = isInvoiceOverdue(inv.status, inv.due_date, karachiToday);
                       const canRecord =
                         canRecordManualPayment &&
                         remaining > 0 &&
-                        (inv.status === 'unpaid' || inv.status === 'partial' || inv.status === 'overdue');
+                        inv.status !== 'paid';
 
                       return (
                       <tr key={inv.id} className="hover:bg-slate-50/50 transition">
@@ -680,24 +781,35 @@ export function FeeManager({
                           {toPkrString(inv.amount_paid)}
                         </td>
                         <td className="px-6 py-3.5">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-semibold capitalize ${
-                              inv.status === 'paid'
-                                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                                : inv.status === 'pending_verification'
-                                ? 'bg-amber-50 border-amber-200 text-amber-800'
-                                : inv.status === 'overdue'
-                                ? 'bg-rose-50 border-rose-200 text-rose-800'
-                                : inv.status === 'partial'
-                                ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
-                                : 'bg-slate-50 border-slate-200 text-slate-800'
-                            }`}
-                          >
-                            {inv.status === 'paid' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                            {inv.status === 'pending_verification' && <Clock className="w-3.5 h-3.5 text-amber-600" />}
-                            {inv.status === 'overdue' && <AlertCircle className="w-3.5 h-3.5 text-rose-600" />}
-                            {inv.status.replace('_', ' ')}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-semibold capitalize ${
+                                inv.status === 'paid'
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                  : inv.status === 'overdue'
+                                  ? 'bg-rose-50 border-rose-200 text-rose-800'
+                                  : inv.status === 'partial'
+                                  ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
+                                  : 'bg-slate-50 border-slate-200 text-slate-800'
+                              }`}
+                            >
+                              {inv.status === 'paid' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                              {inv.status === 'overdue' && <AlertCircle className="w-3.5 h-3.5 text-rose-600" />}
+                              {inv.status.replace('_', ' ')}
+                            </span>
+                            {overdueFlag && inv.status !== 'overdue' && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-rose-50 border-rose-200 text-rose-800 text-[11px] font-semibold">
+                                <AlertCircle className="w-3 h-3 text-rose-600" />
+                                Overdue
+                              </span>
+                            )}
+                            {hasPendingProof && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-amber-50 border-amber-200 text-amber-800 text-[11px] font-semibold">
+                                <Clock className="w-3 h-3 text-amber-600" />
+                                Pending Verification
+                              </span>
+                            )}
+                          </div>
                         </td>
                         {canRecordManualPayment && (
                           <td className="px-6 py-3.5 text-right">
@@ -725,6 +837,134 @@ export function FeeManager({
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {/* Verified Payments Tab (with Reverse Payment) */}
+      {activeTab === 'verified' && canRecordManualPayment && (
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+          <div className="p-5 border-b border-slate-100">
+            <h3 className="text-base font-bold text-slate-900">Verified Payments</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Verified payments cannot be edited or deleted. Use Reverse payment to append a reversal entry with a reason.
+            </p>
+          </div>
+          {verifiedList.length === 0 ? (
+            <div className="p-10 text-center text-slate-500 text-sm">
+              No verified payments recorded yet.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  <tr>
+                    <th className="px-6 py-3">Receipt</th>
+                    <th className="px-6 py-3">Student</th>
+                    <th className="px-6 py-3">Month</th>
+                    <th className="px-6 py-3">Method</th>
+                    <th className="px-6 py-3">Amount</th>
+                    <th className="px-6 py-3">Date</th>
+                    <th className="px-6 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {verifiedList.map((pay) => (
+                    <tr key={pay.id} className="hover:bg-slate-50/50">
+                      <td className="px-6 py-3.5 font-mono font-semibold text-slate-800">
+                        {pay.receipt_number || '—'}
+                      </td>
+                      <td className="px-6 py-3.5 font-semibold text-slate-900">
+                        {pay.fee_invoices?.students?.full_name || pay.student_name}
+                      </td>
+                      <td className="px-6 py-3.5 text-slate-700">
+                        {pay.fee_invoices?.billing_month || '—'}
+                      </td>
+                      <td className="px-6 py-3.5 uppercase font-semibold text-slate-600">
+                        {pay.method}
+                      </td>
+                      <td className="px-6 py-3.5 font-mono font-bold text-emerald-700">
+                        {toPkrString(pay.amount)}
+                      </td>
+                      <td className="px-6 py-3.5 text-slate-500">
+                        {new Date(pay.verified_at || pay.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-6 py-3.5 text-right">
+                        {pay.isReversed ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md border border-slate-200 bg-slate-100 text-slate-600 font-semibold">
+                            Reversed
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReverseModal(pay);
+                              setReverseReason('');
+                              setMessage(null);
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold transition-colors"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            Reverse payment
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Reverse Payment Confirmation Modal */}
+      {reverseModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 w-full max-w-md p-6">
+            <h3 className="font-bold text-slate-900 text-base mb-1 flex items-center gap-2">
+              <RotateCcw className="w-4 h-4 text-rose-600" />
+              Reverse Payment
+            </h3>
+            <p className="text-xs text-slate-600 mb-4">
+              This creates a permanent reversal entry for{' '}
+              <strong className="text-slate-900">
+                {reverseModal.fee_invoices?.students?.full_name || reverseModal.student_name}
+              </strong>{' '}
+              ({toPkrString(reverseModal.amount)}, receipt{' '}
+              <span className="font-mono">{reverseModal.receipt_number || '—'}</span>) and recalculates the invoice balance.
+            </p>
+            <form onSubmit={handleConfirmReverse} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  Reason for Reversal *
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={reverseReason}
+                  onChange={(e) => setReverseReason(e.target.value)}
+                  placeholder="e.g. Duplicate entry or bounced transfer"
+                  className="w-full rounded-lg border border-slate-300 p-2.5 text-xs text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setReverseModal(null)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={reversing || !reverseReason.trim()}
+                  className="rounded-lg border border-rose-700 bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 transition disabled:opacity-50"
+                >
+                  {reversing ? 'Reversing...' : 'Confirm Reversal'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

@@ -7,6 +7,10 @@ import {
   calculateStudentMonthlyFee,
   resolveStudentInvoiceBaseFee,
 } from '@/lib/fees/pricing';
+import {
+  formatFeeRpcError,
+  validateProofImageUrl,
+} from '@/lib/fees/feeSafety';
 import { revalidatePath } from 'next/cache';
 import crypto from 'crypto';
 
@@ -203,13 +207,14 @@ export async function submitPaymentProof(formData: FormData): Promise<FeeActionR
     return { success: false, message: 'Authentication required or account suspended.' };
   }
 
-  const invoiceId = formData.get('invoiceId')?.toString();
-  const studentId = formData.get('studentId')?.toString();
-  const method = (formData.get('method')?.toString() || 'jazzcash') as PaymentMethod;
+  const invoiceId = formData.get('invoiceId')?.toString().trim();
+  const studentId = formData.get('studentId')?.toString().trim();
+  const method = (formData.get('method')?.toString().trim() || 'jazzcash') as PaymentMethod;
   const transactionRef = formData.get('transactionRef')?.toString().trim();
   const amountStr = formData.get('amount')?.toString().trim();
-  const proofImageUrl = formData.get('proofImageUrl')?.toString().trim() || null;
+  const rawProofImageUrl = formData.get('proofImageUrl')?.toString();
   const notes = formData.get('notes')?.toString().trim() || null;
+  const idempotencyKey = formData.get('idempotencyKey')?.toString().trim();
 
   if (!invoiceId || !studentId || !transactionRef || !amountStr) {
     return {
@@ -218,17 +223,33 @@ export async function submitPaymentProof(formData: FormData): Promise<FeeActionR
     };
   }
 
-  const amount = parseFloat(amountStr);
-  if (isNaN(amount) || amount <= 0) {
+  if (!idempotencyKey) {
+    return {
+      success: false,
+      message: 'Submission token is missing. Please close and reopen the payment form.',
+    };
+  }
+
+  if (!VALID_PAYMENT_METHODS.has(method)) {
+    return { success: false, message: 'Invalid payment method.' };
+  }
+
+  const proofCheck = validateProofImageUrl(rawProofImageUrl);
+  if (!proofCheck.ok) {
+    return { success: false, message: proofCheck.message };
+  }
+
+  const amount = Number(amountStr);
+  if (!Number.isFinite(amount) || amount <= 0) {
     return { success: false, message: 'Payment amount must be greater than zero.' };
   }
 
   const supabase = createClient();
 
-  // Verify student identity & linked user
+  // Verify student identity & linked user before RPC
   const { data: student, error: studentErr } = await supabase
     .from('students')
-    .select('id, name, academy_id, linked_user_id')
+    .select('id, linked_user_id')
     .eq('id', studentId)
     .single();
 
@@ -242,72 +263,40 @@ export async function submitPaymentProof(formData: FormData): Promise<FeeActionR
     return { success: false, message: err.message || 'Unauthorized payment submission.' };
   }
 
-  // Fetch target invoice
-  const { data: invoice, error: invErr } = await supabase
-    .from('fee_invoices')
-    .select('id, student_id, amount_due, amount_paid, status')
-    .eq('id', invoiceId)
-    .eq('student_id', student.id)
-    .single();
+  const { data: rpcData, error: rpcErr } = await supabase.rpc('submit_payment_proof', {
+    p_invoice_id: invoiceId,
+    p_amount: Number(amount.toFixed(2)),
+    p_method: method,
+    p_transaction_ref: transactionRef,
+    p_proof_image_url: proofCheck.url,
+    p_notes: notes,
+    p_idempotency_key: idempotencyKey,
+  });
 
-  if (invErr || !invoice) {
-    return { success: false, message: 'Target invoice not found for this student.' };
-  }
-
-  if (invoice.status === 'paid') {
-    return { success: false, message: 'This invoice has already been fully settled.' };
-  }
-
-  // Insert payment record with pending status
-  const idempotencyKey = `tx-${student.id}-${invoice.id}-${transactionRef}-${Date.now()}`;
-  const receiptNumber = generateReceiptNumber();
-
-  const { data: payment, error: payErr } = await supabase
-    .from('payments')
-    .insert({
-      invoice_id: invoice.id,
-      student_id: student.id,
-      student_name: student.name,
-      amount,
-      method,
-      transaction_ref: transactionRef,
-      verification_status: 'pending',
-      proof_image_url: proofImageUrl,
-      receipt_number: receiptNumber,
-      notes,
-      payment_type: 'payment',
-      idempotency_key: idempotencyKey,
-    })
-    .select('id')
-    .single();
-
-  if (payErr || !payment) {
-    return { success: false, message: payErr?.message || 'Failed to record payment proof.' };
-  }
-
-  // Update invoice status to 'pending_verification' (NEVER 'paid' automatically)
-  const { error: updateErr } = await supabase
-    .from('fee_invoices')
-    .update({
-      status: 'pending_verification',
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', invoice.id);
-
-  if (updateErr) {
-    return { success: false, message: updateErr.message };
+  if (rpcErr) {
+    return { success: false, message: formatFeeRpcError(rpcErr.message) };
   }
 
   revalidatePath('/student/fees');
   revalidatePath('/owner/fees');
+
+  if (rpcData?.already_recorded) {
+    return {
+      success: true,
+      message: 'This payment proof was already submitted. No duplicate entry was created.',
+      data: rpcData,
+    };
+  }
+
   return {
     success: true,
     message: 'Payment proof submitted successfully. Awaiting Principal manual verification.',
+    data: rpcData,
   };
 }
 
 /**
- * Principal audits, verifies, and settles or rejects a payment proof.
+ * Principal audits, verifies, and settles or rejects a payment proof via atomic RPC.
  */
 export async function verifyPaymentProof(
   paymentId: string,
@@ -315,119 +304,38 @@ export async function verifyPaymentProof(
   principalNotes?: string
 ): Promise<FeeActionResult> {
   const user = await getAuthenticatedUser();
-  if (!user || user.accountStatus !== 'active') {
-    return { success: false, message: 'Unauthorized.' };
+  if (!user || user.accountStatus !== 'active' || user.role !== 'owner' || !user.academyId) {
+    return { success: false, message: 'Unauthorized: Only an active academy owner can verify payment proofs.' };
   }
 
   const supabase = createClient();
 
-  // Fetch payment with invoice and student academy details
-  const { data: payment, error: payErr } = await supabase
-    .from('payments')
-    .select(`
-      id,
-      invoice_id,
-      student_id,
-      amount,
-      verification_status,
-      notes,
-      fee_invoices (
-        id,
-        amount_due,
-        amount_paid,
-        due_date,
-        status,
-        students (
-          id,
-          academy_id
-        )
-      )
-    `)
-    .eq('id', paymentId)
-    .single();
+  const { data: rpcData, error: rpcErr } = await supabase.rpc('verify_payment_proof', {
+    p_payment_id: paymentId,
+    p_approve: decision === 'verified',
+    p_reason: principalNotes?.trim() || null,
+  });
 
-  if (payErr || !payment) {
-    return { success: false, message: 'Payment record not found.' };
+  if (rpcErr) {
+    return { success: false, message: formatFeeRpcError(rpcErr.message) };
   }
 
-  const academyId = (payment as any).fee_invoices?.students?.academy_id;
-  try {
-    assertAcademyAccess(user, academyId);
-  } catch (err: any) {
-    return { success: false, message: err.message || 'Principal access required.' };
-  }
-
-  if (payment.verification_status !== 'pending') {
-    return { success: false, message: `Payment has already been marked ${payment.verification_status}.` };
-  }
-
-  const invoice = (payment as any).fee_invoices;
-  if (!invoice) {
-    return { success: false, message: 'Associated invoice not found.' };
-  }
+  revalidatePath('/owner/fees');
+  revalidatePath('/student/fees');
 
   if (decision === 'verified') {
-    // 1. Update payment record to 'verified'
-    await supabase
-      .from('payments')
-      .update({
-        verification_status: 'verified',
-        verified_by: user.userId,
-        verified_at: new Date().toISOString(),
-        notes: principalNotes ? `${payment.notes || ''} [Verified: ${principalNotes}]` : payment.notes,
-      })
-      .eq('id', payment.id);
-
-    // 2. Settle or partially pay invoice
-    const newAmountPaid = Number(invoice.amount_paid || 0) + Number(payment.amount);
-    const newStatus: InvoiceStatus = newAmountPaid >= Number(invoice.amount_due) ? 'paid' : 'partial';
-
-    await supabase
-      .from('fee_invoices')
-      .update({
-        amount_paid: newAmountPaid,
-        status: newStatus,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', invoice.id);
-
-    revalidatePath('/owner/fees');
-    revalidatePath('/student/fees');
     return {
       success: true,
-      message: `Payment verified successfully. Invoice marked as ${newStatus}.`,
-    };
-  } else {
-    // Decision is 'rejected'
-    await supabase
-      .from('payments')
-      .update({
-        verification_status: 'failed',
-        verified_by: user.userId,
-        verified_at: new Date().toISOString(),
-        notes: principalNotes ? `[Rejected: ${principalNotes}]` : 'Payment rejected by principal',
-      })
-      .eq('id', payment.id);
-
-    // Revert invoice back to unpaid or overdue depending on due_date
-    const isOverdue = new Date() > new Date(invoice.due_date);
-    const revertStatus: InvoiceStatus = isOverdue ? 'overdue' : 'unpaid';
-
-    await supabase
-      .from('fee_invoices')
-      .update({
-        status: revertStatus,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', invoice.id);
-
-    revalidatePath('/owner/fees');
-    revalidatePath('/student/fees');
-    return {
-      success: true,
-      message: `Payment proof rejected. Invoice reverted to ${revertStatus}.`,
+      message: `Payment verified successfully. Invoice marked as ${rpcData?.invoice_status || 'paid'}.`,
+      data: rpcData,
     };
   }
+
+  return {
+    success: true,
+    message: `Payment proof rejected. Invoice status updated to ${rpcData?.invoice_status || 'unpaid'}.`,
+    data: rpcData,
+  };
 }
 
 /**
@@ -474,7 +382,7 @@ export async function getStudentFeeLedger(studentId: string) {
   const totalBilled = (invoices || []).reduce((acc, i) => acc + Number(i.amount_due), 0);
   const totalPaid = (invoices || []).reduce((acc, i) => acc + Number(i.amount_paid), 0);
   const outstandingBalance = Math.max(0, totalBilled - totalPaid);
-  const pendingCount = (invoices || []).filter((i) => i.status === 'pending_verification').length;
+  const pendingCount = (payments || []).filter((p) => p.verification_status === 'pending').length;
 
   return {
     success: true,
@@ -509,11 +417,19 @@ export async function recordManualPayment(formData: FormData): Promise<FeeAction
   const method = (formData.get('method')?.toString().trim() || '') as PaymentMethod;
   const paymentDate = formData.get('paymentDate')?.toString().trim();
   const notes = formData.get('notes')?.toString().trim() || null;
+  const idempotencyKey = formData.get('idempotencyKey')?.toString().trim();
 
   if (!invoiceId || !amountStr || !method || !paymentDate) {
     return {
       success: false,
       message: 'Invoice, payment amount, payment method, and date are all required.',
+    };
+  }
+
+  if (!idempotencyKey) {
+    return {
+      success: false,
+      message: 'Submission token is missing. Please close and reopen the payment form.',
     };
   }
 
@@ -536,132 +452,125 @@ export async function recordManualPayment(formData: FormData): Promise<FeeAction
 
   const supabase = createClient();
 
-  // Fetch invoice and ensure the student belongs strictly to this owner's academy
-  const { data: invoice, error: invErr } = await supabase
-    .from('fee_invoices')
-    .select(`
-      id,
-      student_id,
-      billing_month,
-      amount_due,
-      amount_paid,
-      due_date,
-      status,
-      students!inner (
-        id,
-        name,
-        academy_id
-      )
-    `)
-    .eq('id', invoiceId)
-    .single();
-
-  if (invErr || !invoice) {
-    return { success: false, message: 'Target invoice not found.' };
-  }
-
-  const student = Array.isArray((invoice as any).students)
-    ? (invoice as any).students[0]
-    : (invoice as any).students;
-
-  if (!student || student.academy_id !== user.academyId) {
-    return {
-      success: false,
-      message: 'Cross-academy access denied. You can only record payments for your own academy.',
-    };
-  }
-
-  const amountDue = Number(invoice.amount_due || 0);
-  const currentlyPaid = Number(invoice.amount_paid || 0);
-  const remaining = Number(Math.max(0, amountDue - currentlyPaid).toFixed(2));
-
-  if (invoice.status === 'paid' || remaining <= 0) {
-    return { success: false, message: 'This invoice is already fully paid.' };
-  }
-
-  if (Math.round(normalizedAmount * 100) > Math.round(remaining * 100)) {
-    return {
-      success: false,
-      message: `Payment amount (₨ ${normalizedAmount.toLocaleString()}) cannot exceed the remaining balance owed (₨ ${remaining.toLocaleString()}).`,
-    };
-  }
-
-  const receiptNumber = generateReceiptNumber();
-  const idempotencyKey = `manual-${invoice.id}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
-  const nowIso = new Date().toISOString();
-
-  // 1. Insert verified manual payment
-  const { data: payment, error: payErr } = await supabase
-    .from('payments')
-    .insert({
-      invoice_id: invoice.id,
-      student_id: student.id,
-      student_name: student.name,
-      amount: normalizedAmount,
-      method,
-      transaction_ref: `MANUAL-${paymentDate}`,
-      verification_status: 'verified',
-      verified_by: user.userId,
-      verified_at: nowIso,
-      recorded_by: user.userId,
-      receipt_number: receiptNumber,
-      notes: notes ? `[${paymentDate}] ${notes}` : `Manual payment recorded on ${paymentDate}`,
-      payment_type: 'payment',
-      idempotency_key: idempotencyKey,
-    })
-    .select('id, receipt_number')
-    .single();
-
-  if (payErr || !payment) {
-    return { success: false, message: payErr?.message || 'Failed to save manual payment.' };
-  }
-
-  // 2. Update invoice amount_paid and status
-  const newAmountPaid = Number((currentlyPaid + normalizedAmount).toFixed(2));
-  const newStatus: InvoiceStatus = newAmountPaid >= amountDue ? 'paid' : 'partial';
-
-  const { error: invUpdateErr } = await supabase
-    .from('fee_invoices')
-    .update({
-      amount_paid: newAmountPaid,
-      status: newStatus,
-      updated_at: nowIso,
-    })
-    .eq('id', invoice.id);
-
-  if (invUpdateErr) {
-    return {
-      success: false,
-      message: `Payment saved (${receiptNumber}), but failed to update invoice: ${invUpdateErr.message}`,
-    };
-  }
-
-  // 3. Record audit log entry
-  const { error: auditErr } = await supabase.from('audit_logs').insert({
-    actor_id: user.userId,
-    action: 'fee.manual_payment_recorded',
-    record_id: payment.id,
-    table_name: 'payments',
-    details: JSON.stringify({
-      academy_id: user.academyId,
-      invoice_id: invoice.id,
-      student_id: student.id,
-      student_name: student.name,
-      billing_month: invoice.billing_month,
-      amount: normalizedAmount,
-      method,
-      payment_date: paymentDate,
-      receipt_number: receiptNumber,
-      invoice_status: newStatus,
-      notes,
-    }),
+  const { data: rpcData, error: rpcErr } = await supabase.rpc('record_manual_payment', {
+    p_invoice_id: invoiceId,
+    p_amount: normalizedAmount,
+    p_method: method,
+    p_reference: `MANUAL-${paymentDate}`,
+    p_notes: notes ? `[${paymentDate}] ${notes}` : `Manual payment recorded on ${paymentDate}`,
+    p_idempotency_key: idempotencyKey,
   });
 
-  if (auditErr) {
+  if (rpcErr) {
+    return { success: false, message: formatFeeRpcError(rpcErr.message) };
+  }
+
+  const { data: updatedInvoice } = await supabase
+    .from('fee_invoices')
+    .select('id, student_id, billing_month, amount_paid, status')
+    .eq('id', invoiceId)
+    .maybeSingle();
+
+  // Record audit log entry (skip if idempotent replay)
+  if (!rpcData?.already_recorded) {
+    const { error: auditErr } = await supabase.from('audit_logs').insert({
+      actor_id: user.userId,
+      action: 'fee.manual_payment_recorded',
+      record_id: rpcData?.payment_id,
+      table_name: 'payments',
+      details: JSON.stringify({
+        academy_id: user.academyId,
+        invoice_id: invoiceId,
+        student_id: updatedInvoice?.student_id || null,
+        billing_month: updatedInvoice?.billing_month || null,
+        amount: normalizedAmount,
+        method,
+        payment_date: paymentDate,
+        receipt_number: rpcData?.receipt_number,
+        invoice_status: updatedInvoice?.status || null,
+        notes,
+      }),
+    });
+
+    if (auditErr) {
+      return {
+        success: false,
+        message: `Payment recorded (${rpcData?.receipt_number}), but audit logging failed: ${auditErr.message}`,
+      };
+    }
+  }
+
+  revalidatePath('/owner/fees');
+  revalidatePath('/student/fees');
+
+  if (rpcData?.already_recorded) {
+    return {
+      success: true,
+      message: `This payment was already recorded (${rpcData.receipt_number}). No duplicate entry was created.`,
+      data: {
+        paymentId: rpcData.payment_id,
+        receiptNumber: rpcData.receipt_number,
+        amountPaid: updatedInvoice?.amount_paid ?? normalizedAmount,
+        status: updatedInvoice?.status ?? 'partial',
+        alreadyRecorded: true,
+      },
+    };
+  }
+
+  return {
+    success: true,
+    message: `Payment of ₨ ${normalizedAmount.toLocaleString()} recorded (${rpcData?.receipt_number}). Invoice marked as ${updatedInvoice?.status || 'updated'}.`,
+    data: {
+      paymentId: rpcData?.payment_id,
+      receiptNumber: rpcData?.receipt_number,
+      amountPaid: updatedInvoice?.amount_paid ?? normalizedAmount,
+      status: updatedInvoice?.status ?? 'paid',
+      alreadyRecorded: false,
+    },
+  };
+}
+
+/**
+ * Academy Owner reverses a verified payment via append-only reversal RPC.
+ */
+export async function reversePayment(paymentId: string, reason: string): Promise<FeeActionResult> {
+  const user = await getAuthenticatedUser();
+  if (!user || user.accountStatus !== 'active' || user.role !== 'owner' || !user.academyId) {
     return {
       success: false,
-      message: `Payment recorded (${receiptNumber}), but audit logging failed: ${auditErr.message}`,
+      message: 'Unauthorized: Only an active academy owner can reverse payments.',
     };
+  }
+
+  const trimmedReason = reason?.trim();
+  if (!paymentId || !trimmedReason) {
+    return { success: false, message: 'A reversal reason is required.' };
+  }
+
+  const supabase = createClient();
+
+  const { data: rpcData, error: rpcErr } = await supabase.rpc('reverse_payment', {
+    p_payment_id: paymentId,
+    p_reason: trimmedReason,
+  });
+
+  if (rpcErr) {
+    return { success: false, message: formatFeeRpcError(rpcErr.message) };
+  }
+
+  if (!rpcData?.already_reversed) {
+    await supabase.from('audit_logs').insert({
+      actor_id: user.userId,
+      action: 'fee.payment_reversed',
+      record_id: rpcData?.reversal_id || paymentId,
+      table_name: 'payments',
+      details: JSON.stringify({
+        academy_id: user.academyId,
+        original_payment_id: paymentId,
+        reversal_receipt_number: rpcData?.receipt_number,
+        reason: trimmedReason,
+      }),
+    });
   }
 
   revalidatePath('/owner/fees');
@@ -669,13 +578,10 @@ export async function recordManualPayment(formData: FormData): Promise<FeeAction
 
   return {
     success: true,
-    message: `Payment of ₨ ${normalizedAmount.toLocaleString()} recorded (${receiptNumber}). Invoice marked as ${newStatus}.`,
-    data: {
-      paymentId: payment.id,
-      receiptNumber,
-      amountPaid: newAmountPaid,
-      status: newStatus,
-    },
+    message: rpcData?.already_reversed
+      ? `This payment was already reversed (${rpcData.receipt_number}).`
+      : `Payment reversed (${rpcData?.receipt_number}). Invoice balance has been recalculated.`,
+    data: rpcData,
   };
 }
 
@@ -691,6 +597,7 @@ export async function getAcademyFeeManagementData(academyId: string) {
       summary: null,
       invoices: [],
       pendingPayments: [],
+      verifiedPayments: [],
       batches: [],
     };
   }
@@ -704,41 +611,75 @@ export async function getAcademyFeeManagementData(academyId: string) {
       summary: null,
       invoices: [],
       pendingPayments: [],
+      verifiedPayments: [],
       batches: [],
     };
   }
 
   const supabase = createClient();
 
-  // Fetch pending verification payments scoped to this academy
-  const { data: pendingPaymentsRaw } = await supabase
-    .from('payments')
-    .select(`
-      id,
-      invoice_id,
-      student_id,
-      student_name,
-      amount,
-      method,
-      transaction_ref,
-      verification_status,
-      proof_image_url,
-      receipt_number,
-      notes,
-      created_at,
-      fee_invoices!inner (
-        billing_month,
-        amount_due,
-        students!inner (
-          name,
-          class_name,
-          academy_id
+  // Fetch pending & verified payments scoped to this academy
+  const [{ data: pendingPaymentsRaw }, { data: verifiedPaymentsRaw }] = await Promise.all([
+    supabase
+      .from('payments')
+      .select(`
+        id,
+        invoice_id,
+        student_id,
+        student_name,
+        amount,
+        method,
+        transaction_ref,
+        verification_status,
+        proof_image_url,
+        receipt_number,
+        notes,
+        created_at,
+        fee_invoices!inner (
+          billing_month,
+          amount_due,
+          students!inner (
+            name,
+            class_name,
+            academy_id
+          )
         )
-      )
-    `)
-    .eq('verification_status', 'pending')
-    .eq('fee_invoices.students.academy_id', academyId)
-    .order('created_at', { ascending: false });
+      `)
+      .eq('verification_status', 'pending')
+      .eq('fee_invoices.students.academy_id', academyId)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('payments')
+      .select(`
+        id,
+        invoice_id,
+        student_id,
+        student_name,
+        amount,
+        method,
+        transaction_ref,
+        verification_status,
+        payment_type,
+        idempotency_key,
+        receipt_number,
+        notes,
+        verified_at,
+        created_at,
+        fee_invoices!inner (
+          billing_month,
+          amount_due,
+          students!inner (
+            name,
+            class_name,
+            academy_id
+          )
+        )
+      `)
+      .eq('verification_status', 'verified')
+      .eq('fee_invoices.students.academy_id', academyId)
+      .order('created_at', { ascending: false })
+      .limit(100),
+  ]);
 
   // Fetch all invoices for students in this academy
   const { data: invoicesRaw } = await supabase
@@ -809,6 +750,34 @@ export async function getAcademyFeeManagementData(academyId: string) {
   const totalOutstanding = Math.max(0, totalBilled - totalCollected);
   const collectionRate = totalBilled > 0 ? Math.round((totalCollected / totalBilled) * 100) : 100;
 
+  const reversedPaymentIds = new Set(
+    (verifiedPaymentsRaw || [])
+      .filter((p: any) => p.payment_type === 'reversal' && typeof p.idempotency_key === 'string' && p.idempotency_key.startsWith('rev-'))
+      .map((p: any) => p.idempotency_key.slice(4))
+  );
+
+  const verifiedPayments = (verifiedPaymentsRaw || [])
+    .filter((p: any) => p.payment_type === 'payment')
+    .map((pay: any) => {
+      const inv = Array.isArray(pay.fee_invoices) ? pay.fee_invoices[0] : pay.fee_invoices;
+      const stu = inv ? (Array.isArray(inv.students) ? inv.students[0] : inv.students) : null;
+      return {
+        ...pay,
+        isReversed: reversedPaymentIds.has(pay.id),
+        fee_invoices: inv
+          ? {
+              ...inv,
+              students: stu
+                ? {
+                    full_name: stu.name,
+                    roll_no: stu.class_name || '—',
+                  }
+                : null,
+            }
+          : null,
+      };
+    });
+
   return {
     success: true,
     summary: {
@@ -820,6 +789,7 @@ export async function getAcademyFeeManagementData(academyId: string) {
     },
     invoices,
     pendingPayments,
+    verifiedPayments,
     batches: batches || [],
   };
 }

@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { submitPaymentProof, PaymentMethod } from '@/lib/fees/actions';
+import { isInvoiceOverdue, isSafeHttpsProofUrl } from '@/lib/fees/feeSafety';
 import { toPkrString } from '@/lib/formatters/currency';
 import {
   CreditCard,
@@ -29,6 +31,7 @@ interface InvoiceItem {
 
 interface PaymentItem {
   id: string;
+  invoice_id: string;
   amount: number;
   method: string;
   transaction_ref: string | null;
@@ -55,6 +58,7 @@ export function StudentFeePortal({
   rollNo,
   academyName,
   academyLogoUrl,
+  karachiToday = new Date().toISOString().slice(0, 10),
 }: {
   summary: FeeSummary;
   invoices: InvoiceItem[];
@@ -64,15 +68,22 @@ export function StudentFeePortal({
   rollNo: string;
   academyName?: string | null;
   academyLogoUrl?: string | null;
+  karachiToday?: string;
 }) {
+  const router = useRouter();
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceItem | null>(null);
   const [method, setMethod] = useState<PaymentMethod>('jazzcash');
   const [amount, setAmount] = useState<string>('');
   const [transactionRef, setTransactionRef] = useState<string>('');
   const [proofImageUrl, setProofImageUrl] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
+  const [idempotencyKey, setIdempotencyKey] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const pendingInvoiceIds = new Set(
+    payments.filter((p) => p.verification_status === 'pending').map((p) => p.invoice_id)
+  );
 
   function openPaymentModal(inv: InvoiceItem) {
     setSelectedInvoice(inv);
@@ -81,6 +92,7 @@ export function StudentFeePortal({
     setTransactionRef('');
     setProofImageUrl('');
     setNotes('');
+    setIdempotencyKey(crypto.randomUUID());
     setMessage(null);
   }
 
@@ -97,6 +109,7 @@ export function StudentFeePortal({
     formData.append('method', method);
     formData.append('amount', amount);
     formData.append('transactionRef', transactionRef.trim());
+    formData.append('idempotencyKey', idempotencyKey);
     if (proofImageUrl.trim()) {
       formData.append('proofImageUrl', proofImageUrl.trim());
     }
@@ -109,6 +122,7 @@ export function StudentFeePortal({
       if (res.success) {
         setMessage({ type: 'success', text: res.message });
         setSelectedInvoice(null);
+        router.refresh();
       } else {
         setMessage({ type: 'error', text: res.message });
       }
@@ -244,21 +258,31 @@ export function StudentFeePortal({
                         })}
                       </div>
                     </div>
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold capitalize ${
-                        inv.status === 'paid'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                          : inv.status === 'pending_verification'
-                          ? 'bg-amber-50 border-amber-200 text-amber-800'
-                          : inv.status === 'overdue'
-                          ? 'bg-rose-50 border-rose-200 text-rose-800'
-                          : inv.status === 'partial'
-                          ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
-                          : 'bg-slate-50 border-slate-200 text-slate-800'
-                      }`}
-                    >
-                      {inv.status.replace('_', ' ')}
-                    </span>
+                    <div className="flex flex-wrap items-center justify-end gap-1">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold capitalize ${
+                          inv.status === 'paid'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            : inv.status === 'overdue'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : inv.status === 'partial'
+                            ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
+                            : 'bg-slate-50 border-slate-200 text-slate-800'
+                        }`}
+                      >
+                        {inv.status.replace('_', ' ')}
+                      </span>
+                      {isInvoiceOverdue(inv.status, inv.due_date, karachiToday) && inv.status !== 'overdue' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-rose-50 border-rose-200 text-rose-800 text-[11px] font-semibold">
+                          Overdue
+                        </span>
+                      )}
+                      {pendingInvoiceIds.has(inv.id) && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-amber-50 border-amber-200 text-amber-800 text-[11px] font-semibold">
+                          Pending Verification
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="flex items-center justify-between text-slate-600">
                     <span>Due: <strong className="font-mono text-slate-900">{toPkrString(inv.amount_due)}</strong></span>
@@ -312,24 +336,35 @@ export function StudentFeePortal({
                         {toPkrString(inv.amount_paid)}
                       </td>
                       <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-semibold capitalize ${
-                            inv.status === 'paid'
-                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                              : inv.status === 'pending_verification'
-                              ? 'bg-amber-50 border-amber-200 text-amber-800'
-                              : inv.status === 'overdue'
-                              ? 'bg-rose-50 border-rose-200 text-rose-800'
-                              : inv.status === 'partial'
-                              ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
-                              : 'bg-slate-50 border-slate-200 text-slate-800'
-                          }`}
-                        >
-                          {inv.status === 'paid' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                          {inv.status === 'pending_verification' && <Clock className="w-3.5 h-3.5 text-amber-600" />}
-                          {inv.status === 'overdue' && <AlertCircle className="w-3.5 h-3.5 text-rose-600" />}
-                          {inv.status.replace('_', ' ')}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-semibold capitalize ${
+                              inv.status === 'paid'
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                : inv.status === 'overdue'
+                                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                                : inv.status === 'partial'
+                                ? 'bg-brand-primary-soft border-brand-primary text-brand-primary'
+                                : 'bg-slate-50 border-slate-200 text-slate-800'
+                            }`}
+                          >
+                            {inv.status === 'paid' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                            {inv.status === 'overdue' && <AlertCircle className="w-3.5 h-3.5 text-rose-600" />}
+                            {inv.status.replace('_', ' ')}
+                          </span>
+                          {isInvoiceOverdue(inv.status, inv.due_date, karachiToday) && inv.status !== 'overdue' && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-rose-50 border-rose-200 text-rose-800 text-[11px] font-semibold">
+                              <AlertCircle className="w-3 h-3 text-rose-600" />
+                              Overdue
+                            </span>
+                          )}
+                          {pendingInvoiceIds.has(inv.id) && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-amber-50 border-amber-200 text-amber-800 text-[11px] font-semibold">
+                              <Clock className="w-3 h-3 text-amber-600" />
+                              Pending Verification
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-6 py-4 text-right">
                         {inv.status !== 'paid' && (
@@ -500,11 +535,11 @@ export function StudentFeePortal({
                     </span>
                   </div>
                   <div className="font-mono text-slate-700">TID: {pay.transaction_ref || '—'}</div>
-                  {pay.proof_image_url ? (
+                  {isSafeHttpsProofUrl(pay.proof_image_url) ? (
                     <a
                       href={pay.proof_image_url}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="text-emerald-700 underline font-medium inline-flex items-center gap-1"
                     >
                       <ExternalLink className="w-3 h-3" /> View Slip
@@ -560,11 +595,11 @@ export function StudentFeePortal({
                         </span>
                       </td>
                       <td className="px-6 py-3.5 text-xs text-slate-500">
-                        {pay.proof_image_url ? (
+                        {isSafeHttpsProofUrl(pay.proof_image_url) ? (
                           <a
                             href={pay.proof_image_url}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="text-emerald-600 underline font-medium inline-flex items-center gap-1"
                           >
                             <ExternalLink className="w-3 h-3" /> View Slip

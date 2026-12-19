@@ -529,15 +529,22 @@ export async function getAcademyReportsData(academyId: string) {
   const averageTestScore =
     totalTestEvaluations > 0 ? Math.round(totalScorePercentageSum / totalTestEvaluations) : 0;
 
-  // 4. Financial Summary (Tuition Invoices)
-  const { data: invoices } = await supabase
-    .from('fee_invoices')
-    .select('amount, paid_amount, status')
-    .eq('academy_id', academyId);
+  // 4. Financial Summary (Tuition Invoices & Pending Payment Proofs)
+  const [{ data: invoices }, { count: pendingPaymentsCount }] = await Promise.all([
+    supabase
+      .from('fee_invoices')
+      .select('amount, paid_amount, status')
+      .eq('academy_id', academyId),
+    supabase
+      .from('payments')
+      .select('id, fee_invoices!inner(students!inner(academy_id))', { count: 'exact', head: true })
+      .eq('verification_status', 'pending')
+      .eq('fee_invoices.students.academy_id', academyId),
+  ]);
 
   let totalInvoiced = 0;
   let totalTuitionCollected = 0;
-  let pendingProofCount = 0;
+  const pendingProofCount = pendingPaymentsCount || 0;
   let paidInvoiceCount = 0;
 
   for (const inv of invoices || []) {
@@ -545,7 +552,6 @@ export async function getAcademyReportsData(academyId: string) {
     const paid = Number(inv.paid_amount) || 0;
     totalInvoiced += amt;
     totalTuitionCollected += paid;
-    if (inv.status === 'pending_verification') pendingProofCount++;
     if (inv.status === 'paid') paidInvoiceCount++;
   }
 
