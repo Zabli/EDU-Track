@@ -141,3 +141,42 @@ SELECT
 For every new function created in future migrations:
 - Always run `REVOKE EXECUTE ON FUNCTION ... FROM anon, PUBLIC;`
 - Only `GRANT EXECUTE ON FUNCTION ... TO authenticated;` (or `service_role` where needed).
+
+---
+
+## Security Definer Helper Hardening Checks (Migration 025)
+
+1. **`anon` gets nothing / `false` / denied** (inside `BEGIN; ... ROLLBACK;`):
+```sql
+SET LOCAL ROLE anon;
+SELECT * FROM public.get_parent_verified_student_ids('<any-parent-uuid>'); -- Expected: 0 rows
+SELECT public.is_academy_active('<any-academy-uuid>');                     -- Expected: false
+SELECT public.is_teacher_in_academy('<acad-uuid>', '<teacher-uuid>');      -- Expected: false
+SELECT public.is_active_teacher_in_academy('<acad-uuid>', '<teacher-uuid>'); -- Expected: false
+SELECT has_function_privilege('anon', 'public.is_user_active(uuid)', 'EXECUTE'); -- Expected: false
+```
+
+2. **Owner of Academy B gets `false` / 0 rows for Academy A:**
+```sql
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = '<owner-B-uuid>';
+SELECT public.is_academy_active('<acad-A-uuid>');                        -- Expected: false
+SELECT public.is_teacher_in_academy('<acad-A-uuid>', '<teacher-A-uuid>'); -- Expected: false
+SELECT public.is_active_teacher_in_academy('<acad-A-uuid>', '<teacher-A-uuid>'); -- Expected: false
+SELECT * FROM public.get_parent_verified_student_ids('<parent-A-uuid>'); -- Expected: 0 rows
+SELECT public.is_user_active('<user-A-uuid>');                           -- Expected: false
+```
+
+3. **Real owner of Academy A still works:**
+```sql
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = '<owner-A-uuid>';
+SELECT public.is_academy_active('<acad-A-uuid>');                        -- Expected: true (if active)
+SELECT public.is_teacher_in_academy('<acad-A-uuid>', '<teacher-A-uuid>'); -- Expected: true
+SELECT public.is_active_teacher_in_academy('<acad-A-uuid>', '<active-teacher-A-uuid>'); -- Expected: true
+```
+
+4. **App flows smoke test:**
+   - Log in as Platform Admin, Owner, Teacher, and Student -> all reach their dashboards cleanly.
+   - Owner opens `/owner/classes` (edit batch & assign teacher), `/owner/teachers` (update pay terms), `/owner/students` -> all work normally.
+   - Teacher opens `/teacher` and `/teacher/invite` -> works normally.
