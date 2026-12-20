@@ -180,3 +180,12 @@ SELECT public.is_active_teacher_in_academy('<acad-A-uuid>', '<active-teacher-A-u
    - Log in as Platform Admin, Owner, Teacher, and Student -> all reach their dashboards cleanly.
    - Owner opens `/owner/classes` (edit batch & assign teacher), `/owner/teachers` (update pay terms), `/owner/students` -> all work normally.
    - Teacher opens `/teacher` and `/teacher/invite` -> works normally.
+
+---
+
+## Post-027 Lock-Down Checks (`payments` and `fee_invoices`)
+
+After running Migration 027, verify:
+- **`anon` has no privileges** on `public.payments` or `public.fee_invoices` (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` all revoked).
+- **`authenticated` has `SELECT` only** on `public.payments`, and **`INSERT`, `SELECT` only** on `public.fee_invoices`.
+- **Direct `UPDATE` or `DELETE` on `public.payments` fails** with `permission denied` (and verified rows are also protected by `trg_guard_verified_payment_mutation`).

@@ -1,4 +1,4 @@
--- DO NOT RUN until the app uses the 026 RPCs and has been tested.
+-- Run in Supabase on 2026-12-20 after the app switched to the 026 RPCs.
 BEGIN;
 
 -- 1. Lock down public.payments (SELECT only for owner, student, parent; no teacher access)
