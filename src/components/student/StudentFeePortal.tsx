@@ -3,7 +3,11 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { submitPaymentProof, PaymentMethod } from '@/lib/fees/actions';
-import { isInvoiceOverdue, isSafeHttpsProofUrl } from '@/lib/fees/feeSafety';
+import {
+  computeRemainingBalance,
+  isInvoiceOverdue,
+  isSafeHttpsProofUrl,
+} from '@/lib/fees/feeSafety';
 import { toPkrString } from '@/lib/formatters/currency';
 import {
   CreditCard,
@@ -284,9 +288,18 @@ export function StudentFeePortal({
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center justify-between text-slate-600">
-                    <span>Due: <strong className="font-mono text-slate-900">{toPkrString(inv.amount_due)}</strong></span>
-                    <span>Paid: <strong className="font-mono text-slate-700">{toPkrString(inv.amount_paid)}</strong></span>
+                  <div className="space-y-0.5">
+                    <div className="flex items-center justify-between text-slate-700">
+                      <span>Still Owed:</span>
+                      <strong className="font-mono text-slate-900">
+                        {computeRemainingBalance(inv.amount_due, inv.amount_paid) <= 0
+                          ? 'Settled'
+                          : toPkrString(computeRemainingBalance(inv.amount_due, inv.amount_paid))}
+                      </strong>
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      of {toPkrString(inv.amount_due)} - paid {toPkrString(inv.amount_paid || 0)}
+                    </div>
                   </div>
                   {inv.status !== 'paid' && (
                     <div className="pt-1">
@@ -310,7 +323,7 @@ export function StudentFeePortal({
                   <tr>
                     <th className="px-6 py-3">Billing Month</th>
                     <th className="px-6 py-3">Due Date</th>
-                    <th className="px-6 py-3">Amount Due</th>
+                    <th className="px-6 py-3">Still Owed</th>
                     <th className="px-6 py-3">Amount Paid</th>
                     <th className="px-6 py-3">Status</th>
                     <th className="px-6 py-3 text-right">Action</th>
@@ -329,8 +342,15 @@ export function StudentFeePortal({
                           year: 'numeric',
                         })}
                       </td>
-                      <td className="px-6 py-4 font-mono font-medium text-slate-900">
-                        {toPkrString(inv.amount_due)}
+                      <td className="px-6 py-4">
+                        <div className="font-mono font-semibold text-slate-900">
+                          {computeRemainingBalance(inv.amount_due, inv.amount_paid) <= 0
+                            ? 'Settled'
+                            : toPkrString(computeRemainingBalance(inv.amount_due, inv.amount_paid))}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          of {toPkrString(inv.amount_due)} - paid {toPkrString(inv.amount_paid || 0)}
+                        </div>
                       </td>
                       <td className="px-6 py-4 font-mono text-slate-600">
                         {toPkrString(inv.amount_paid)}

@@ -9,7 +9,11 @@ import {
   reversePayment,
   PaymentMethod,
 } from '@/lib/fees/actions';
-import { isInvoiceOverdue, isSafeHttpsProofUrl } from '@/lib/fees/feeSafety';
+import {
+  computeRemainingBalance,
+  isInvoiceOverdue,
+  isSafeHttpsProofUrl,
+} from '@/lib/fees/feeSafety';
 import { toPkrString } from '@/lib/formatters/currency';
 import {
   CreditCard,
@@ -703,9 +707,16 @@ export function FeeManager({
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center justify-between text-slate-600">
-                        <span>Due: <strong className="font-mono text-slate-900">{toPkrString(inv.amount_due)}</strong></span>
-                        <span>Paid: <strong className="font-mono text-emerald-700">{toPkrString(inv.amount_paid)}</strong></span>
+                      <div className="space-y-0.5">
+                        <div className="flex items-center justify-between text-slate-700">
+                          <span>Still Owed:</span>
+                          <strong className="font-mono text-slate-900">
+                            {remaining <= 0 ? 'Settled' : toPkrString(remaining)}
+                          </strong>
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          of {toPkrString(inv.amount_due)} - paid {toPkrString(inv.amount_paid || 0)}
+                        </div>
                       </div>
                       <div className="text-slate-500">
                         Due Date: {new Date(inv.due_date).toLocaleDateString()}
@@ -735,7 +746,7 @@ export function FeeManager({
                       <th className="px-6 py-3">Student Name</th>
                       <th className="px-6 py-3">Month</th>
                       <th className="px-6 py-3">Due Date</th>
-                      <th className="px-6 py-3">Amount Due</th>
+                      <th className="px-6 py-3">Still Owed</th>
                       <th className="px-6 py-3">Paid</th>
                       <th className="px-6 py-3">Status</th>
                       {canRecordManualPayment && <th className="px-6 py-3 text-right">Action</th>}
@@ -774,8 +785,13 @@ export function FeeManager({
                         <td className="px-6 py-3.5 text-xs text-slate-500">
                           {new Date(inv.due_date).toLocaleDateString()}
                         </td>
-                        <td className="px-6 py-3.5 font-mono font-medium text-slate-900">
-                          {toPkrString(inv.amount_due)}
+                        <td className="px-6 py-3.5">
+                          <div className="font-mono font-semibold text-slate-900">
+                            {remaining <= 0 ? 'Settled' : toPkrString(remaining)}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            of {toPkrString(inv.amount_due)} - paid {toPkrString(inv.amount_paid || 0)}
+                          </div>
                         </td>
                         <td className="px-6 py-3.5 font-mono text-emerald-700">
                           {toPkrString(inv.amount_paid)}

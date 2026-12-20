@@ -105,3 +105,15 @@ export function isInvoiceOverdue(
   if (!dueDate || status === 'paid') return false;
   return dueDate < karachiToday;
 }
+
+/**
+ * Computes remaining invoice balance (amount_due - amount_paid, clamped >= 0).
+ */
+export function computeRemainingBalance(
+  amountDue: number | string | null | undefined,
+  amountPaid: number | string | null | undefined
+): number {
+  const due = Number(amountDue || 0);
+  const paid = Number(amountPaid || 0);
+  return Number(Math.max(0, due - paid).toFixed(2));
+}

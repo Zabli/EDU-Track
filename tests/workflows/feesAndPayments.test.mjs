@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { resolveStudentClassDefaultFee, calculateStudentMonthlyFee } from '../../src/lib/fees/pricing.ts';
 import {
+  computeRemainingBalance,
   formatFeeRpcError,
   isInvoiceOverdue,
   isSafeHttpsProofUrl,
@@ -437,5 +438,12 @@ test('Fees, Invoicing & Payment Proof Verification Workflows', async (t) => {
       'utf8'
     );
     assert.equal(teacherActions.includes("status === 'pending_verification'"), false);
+  });
+
+  await t.test('computeRemainingBalance subtracts paid from due and clamps at 0', () => {
+    assert.equal(computeRemainingBalance(5000, 2000), 3000);
+    assert.equal(computeRemainingBalance(5000, 5000), 0);
+    assert.equal(computeRemainingBalance(5000, 6000), 0);
+    assert.equal(computeRemainingBalance(5000, null), 5000);
   });
 });
