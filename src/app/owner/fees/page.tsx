@@ -55,6 +55,15 @@ export default async function OwnerFeesPage() {
     };
   });
 
+  const formattedRejected = (res.rejectedPayments || []).map((pay: any) => {
+    const inv = Array.isArray(pay.fee_invoices) ? pay.fee_invoices[0] : pay.fee_invoices;
+    const stu = inv ? (Array.isArray(inv.students) ? inv.students[0] : inv.students) : null;
+    return {
+      ...pay,
+      fee_invoices: inv ? { ...inv, students: stu } : null,
+    };
+  });
+
   const karachiToday = getTodayKarachiDate();
   const isAcademyOwner = user.role === 'owner' && user.academyId === academyId;
 
@@ -92,6 +101,7 @@ export default async function OwnerFeesPage() {
           invoices={formattedInvoices}
           pendingPayments={formattedPending}
           verifiedPayments={formattedVerified}
+          rejectedPayments={formattedRejected}
           batches={res.batches || []}
           karachiToday={karachiToday}
           canRecordManualPayment={isAcademyOwner}

@@ -41,9 +41,70 @@ interface PaymentItem {
   transaction_ref: string | null;
   verification_status: 'pending' | 'verified' | 'failed' | 'reversed';
   proof_image_url: string | null;
+  proof_signed_url?: string | null;
   receipt_number: string | null;
   notes: string | null;
   created_at: string;
+}
+
+const MAX_PROOF_BYTES = 4 * 1024 * 1024; // 4 MB
+const SHRINK_THRESHOLD_BYTES = 1.5 * 1024 * 1024; // 1.5 MB
+const MAX_DIMENSION_PX = 1600;
+const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+async function shrinkImageIfNeeded(file: File): Promise<{ file: File; resized: boolean }> {
+  if (file.size <= SHRINK_THRESHOLD_BYTES) {
+    return { file, resized: false };
+  }
+
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const { naturalWidth, naturalHeight } = img;
+      const longest = Math.max(naturalWidth, naturalHeight);
+      const scale = longest > MAX_DIMENSION_PX ? MAX_DIMENSION_PX / longest : 1;
+      const targetW = Math.max(1, Math.round(naturalWidth * scale));
+      const targetH = Math.max(1, Math.round(naturalHeight * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Could not process image in browser.'));
+        return;
+      }
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error('Could not compress image.'));
+            return;
+          }
+          const resizedFile = new File([blob], 'receipt.jpg', { type: 'image/jpeg' });
+          resolve({ file: resizedFile, resized: true });
+        },
+        'image/jpeg',
+        0.85
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Could not read the selected image. Please upload a valid PNG, JPG, or WebP photo.'));
+    };
+    img.src = objectUrl;
+  });
 }
 
 interface FeeSummary {
@@ -79,7 +140,11 @@ export function StudentFeePortal({
   const [method, setMethod] = useState<PaymentMethod>('jazzcash');
   const [amount, setAmount] = useState<string>('');
   const [transactionRef, setTransactionRef] = useState<string>('');
-  const [proofImageUrl, setProofImageUrl] = useState<string>('');
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
+  const [proofFileNote, setProofFileNote] = useState<string | null>(null);
+  const [processingFile, setProcessingFile] = useState<boolean>(false);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [notes, setNotes] = useState<string>('');
   const [idempotencyKey, setIdempotencyKey] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -89,20 +154,69 @@ export function StudentFeePortal({
     payments.filter((p) => p.verification_status === 'pending').map((p) => p.invoice_id)
   );
 
+  function clearSelectedProofFile() {
+    if (proofPreviewUrl) {
+      URL.revokeObjectURL(proofPreviewUrl);
+    }
+    setProofFile(null);
+    setProofPreviewUrl(null);
+    setProofFileNote(null);
+    setFileError(null);
+  }
+
   function openPaymentModal(inv: InvoiceItem) {
+    clearSelectedProofFile();
     setSelectedInvoice(inv);
     const balance = inv.amount_due - inv.amount_paid;
     setAmount(balance > 0 ? balance.toString() : inv.amount_due.toString());
     setTransactionRef('');
-    setProofImageUrl('');
     setNotes('');
     setIdempotencyKey(crypto.randomUUID());
     setMessage(null);
   }
 
+  async function handleProofFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = e.target.files?.[0];
+    clearSelectedProofFile();
+    if (!picked) return;
+
+    const mime = (picked.type || '').toLowerCase();
+    if (!ALLOWED_MIME_TYPES.has(mime)) {
+      setFileError('Wrong file type. Please choose a PNG, JPG, or WebP screenshot.');
+      e.target.value = '';
+      return;
+    }
+
+    setProcessingFile(true);
+    try {
+      const originalSize = picked.size;
+      const { file: readyFile, resized } = await shrinkImageIfNeeded(picked);
+      if (readyFile.size > MAX_PROOF_BYTES) {
+        setFileError(
+          `Image is still too large (${formatFileSize(readyFile.size)}). Maximum allowed size is 4 MB.`
+        );
+        e.target.value = '';
+        return;
+      }
+
+      setProofFile(readyFile);
+      setProofPreviewUrl(URL.createObjectURL(readyFile));
+      setProofFileNote(
+        resized
+          ? `Resized from ${formatFileSize(originalSize)} to ${formatFileSize(readyFile.size)} (JPEG)`
+          : `${formatFileSize(readyFile.size)}`
+      );
+    } catch (err: any) {
+      setFileError(err?.message || 'Could not process the selected image.');
+      e.target.value = '';
+    } finally {
+      setProcessingFile(false);
+    }
+  }
+
   async function handleSubmitProof(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedInvoice) return;
+    if (!selectedInvoice || processingFile) return;
 
     setSubmitting(true);
     setMessage(null);
@@ -114,8 +228,8 @@ export function StudentFeePortal({
     formData.append('amount', amount);
     formData.append('transactionRef', transactionRef.trim());
     formData.append('idempotencyKey', idempotencyKey);
-    if (proofImageUrl.trim()) {
-      formData.append('proofImageUrl', proofImageUrl.trim());
+    if (proofFile) {
+      formData.append('proofFile', proofFile);
     }
     if (notes.trim()) {
       formData.append('notes', notes.trim());
@@ -125,6 +239,7 @@ export function StudentFeePortal({
       const res = await submitPaymentProof(formData);
       if (res.success) {
         setMessage({ type: 'success', text: res.message });
+        clearSelectedProofFile();
         setSelectedInvoice(null);
         router.refresh();
       } else {
@@ -465,15 +580,43 @@ export function StudentFeePortal({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                  Receipt Screenshot URL (Optional)
+                  Receipt Screenshot (PNG, JPG, WebP — max 4 MB)
                 </label>
                 <input
-                  type="url"
-                  value={proofImageUrl}
-                  onChange={(e) => setProofImageUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-lg border border-slate-300 p-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleProofFileChange}
+                  disabled={submitting || processingFile}
+                  className="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-100"
                 />
+                {processingFile && (
+                  <p className="mt-1 text-xs text-slate-600">Optimizing image for upload...</p>
+                )}
+                {fileError && (
+                  <p className="mt-1 text-xs font-medium text-rose-700">{fileError}</p>
+                )}
+                {proofPreviewUrl && (
+                  <div className="mt-2 flex items-center gap-3 p-2 rounded-lg border border-slate-200 bg-slate-50">
+                    <img
+                      src={proofPreviewUrl}
+                      alt="Payment receipt preview"
+                      className="w-16 h-16 object-cover rounded-md border border-slate-200"
+                    />
+                    <div className="flex-1 min-w-0 text-xs">
+                      <p className="font-semibold text-slate-800 truncate">
+                        {proofFile?.name || 'Receipt image'}
+                      </p>
+                      {proofFileNote && <p className="text-slate-500">{proofFileNote}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={clearSelectedProofFile}
+                      className="text-xs font-semibold text-rose-600 hover:underline px-2 py-1"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -504,7 +647,7 @@ export function StudentFeePortal({
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || processingFile}
                   className="rounded-lg border border-emerald-700 bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-50"
                 >
                   {submitting ? 'Submitting...' : 'Confirm Submission'}
@@ -555,18 +698,22 @@ export function StudentFeePortal({
                     </span>
                   </div>
                   <div className="font-mono text-slate-700">TID: {pay.transaction_ref || '—'}</div>
-                  {isSafeHttpsProofUrl(pay.proof_image_url) ? (
-                    <a
-                      href={pay.proof_image_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-emerald-700 underline font-medium inline-flex items-center gap-1"
-                    >
-                      <ExternalLink className="w-3 h-3" /> View Slip
-                    </a>
-                  ) : (
-                    pay.notes && <div className="text-slate-500">{pay.notes}</div>
-                  )}
+                  {(() => {
+                    const proofUrl = pay.proof_signed_url || (isSafeHttpsProofUrl(pay.proof_image_url) ? pay.proof_image_url : null);
+                    if (proofUrl && proofUrl.startsWith('https://')) {
+                      return (
+                        <a
+                          href={proofUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-emerald-700 underline font-medium inline-flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-3 h-3" /> View Slip
+                        </a>
+                      );
+                    }
+                    return pay.notes ? <div className="text-slate-500">{pay.notes}</div> : null;
+                  })()}
                 </div>
               ))}
             </div>
@@ -615,18 +762,22 @@ export function StudentFeePortal({
                         </span>
                       </td>
                       <td className="px-6 py-3.5 text-xs text-slate-500">
-                        {isSafeHttpsProofUrl(pay.proof_image_url) ? (
-                          <a
-                            href={pay.proof_image_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-emerald-600 underline font-medium inline-flex items-center gap-1"
-                          >
-                            <ExternalLink className="w-3 h-3" /> View Slip
-                          </a>
-                        ) : (
-                          pay.notes || '—'
-                        )}
+                        {(() => {
+                          const proofUrl = pay.proof_signed_url || (isSafeHttpsProofUrl(pay.proof_image_url) ? pay.proof_image_url : null);
+                          if (proofUrl && proofUrl.startsWith('https://')) {
+                            return (
+                              <a
+                                href={proofUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-emerald-600 underline font-medium inline-flex items-center gap-1"
+                              >
+                                <ExternalLink className="w-3 h-3" /> View Slip
+                              </a>
+                            );
+                          }
+                          return pay.notes || '—';
+                        })()}
                       </td>
                     </tr>
                   ))}

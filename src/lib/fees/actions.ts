@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getAuthenticatedUser } from '@/lib/auth/session';
 import { assertAcademyAccess, assertStudentSelfAccess } from '@/lib/auth/rbac';
 import {
@@ -9,10 +10,61 @@ import {
 } from '@/lib/fees/pricing';
 import {
   formatFeeRpcError,
+  isPaymentProofStoragePath,
+  isSafeHttpsProofUrl,
   validateProofImageUrl,
 } from '@/lib/fees/feeSafety';
+import {
+  MAX_PAYMENT_PROOF_BYTES,
+  PAYMENT_PROOF_BUCKET,
+  PAYMENT_PROOF_SIGNED_URL_TTL_SECONDS,
+  validateImageUploadBytes,
+} from '@/lib/utils/imageValidation';
 import { revalidatePath } from 'next/cache';
 import crypto from 'crypto';
+
+async function resolveProofDisplayUrl(
+  adminDb: ReturnType<typeof createAdminClient>,
+  rawValue: string | null | undefined,
+  expectedAcademyId?: string,
+  expectedStudentId?: string
+): Promise<string | null> {
+  if (!rawValue) return null;
+  const trimmed = rawValue.trim();
+  if (!trimmed) return null;
+
+  if (isSafeHttpsProofUrl(trimmed)) {
+    return trimmed;
+  }
+
+  if (!isPaymentProofStoragePath(trimmed, expectedAcademyId, expectedStudentId)) {
+    return null;
+  }
+
+  const { data, error } = await adminDb.storage
+    .from(PAYMENT_PROOF_BUCKET)
+    .createSignedUrl(trimmed, PAYMENT_PROOF_SIGNED_URL_TTL_SECONDS);
+
+  if (error || !data?.signedUrl) {
+    return null;
+  }
+  return data.signedUrl;
+}
+
+async function cleanupUploadedProofFile(storagePath: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const adminDb = createAdminClient();
+    const { error } = await adminDb.storage.from(PAYMENT_PROOF_BUCKET).remove([storagePath]);
+    if (error) {
+      console.error(`[payment-proofs] Failed to clean up orphan file ${storagePath}:`, error.message);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (err: any) {
+    console.error(`[payment-proofs] Unexpected cleanup error for ${storagePath}:`, err?.message || err);
+    return { ok: false, error: err?.message || 'Cleanup failed.' };
+  }
+}
 
 const VALID_PAYMENT_METHODS = new Set<PaymentMethod>([
   'cash',
@@ -213,6 +265,8 @@ export async function submitPaymentProof(formData: FormData): Promise<FeeActionR
   const transactionRef = formData.get('transactionRef')?.toString().trim();
   const amountStr = formData.get('amount')?.toString().trim();
   const rawProofImageUrl = formData.get('proofImageUrl')?.toString();
+  const proofFileEntry = formData.get('proofFile');
+  const proofFile = proofFileEntry instanceof File && proofFileEntry.size > 0 ? proofFileEntry : null;
   const notes = formData.get('notes')?.toString().trim() || null;
   const idempotencyKey = formData.get('idempotencyKey')?.toString().trim();
 
@@ -234,11 +288,6 @@ export async function submitPaymentProof(formData: FormData): Promise<FeeActionR
     return { success: false, message: 'Invalid payment method.' };
   }
 
-  const proofCheck = validateProofImageUrl(rawProofImageUrl);
-  if (!proofCheck.ok) {
-    return { success: false, message: proofCheck.message };
-  }
-
   const amount = Number(amountStr);
   if (!Number.isFinite(amount) || amount <= 0) {
     return { success: false, message: 'Payment amount must be greater than zero.' };
@@ -246,10 +295,10 @@ export async function submitPaymentProof(formData: FormData): Promise<FeeActionR
 
   const supabase = createClient();
 
-  // Verify student identity & linked user before RPC
+  // Verify student identity & linked user before uploading or calling RPC
   const { data: student, error: studentErr } = await supabase
     .from('students')
-    .select('id, linked_user_id')
+    .select('id, academy_id, linked_user_id')
     .eq('id', studentId)
     .single();
 
@@ -263,30 +312,92 @@ export async function submitPaymentProof(formData: FormData): Promise<FeeActionR
     return { success: false, message: err.message || 'Unauthorized payment submission.' };
   }
 
+  let proofRef: string | null = null;
+  let uploadedStoragePath: string | null = null;
+
+  if (proofFile) {
+    if (proofFile.size > MAX_PAYMENT_PROOF_BYTES) {
+      return {
+        success: false,
+        message: 'Image file is too large. Maximum allowed size is 4 MB.',
+      };
+    }
+
+    const arrayBuffer = await proofFile.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    const validation = validateImageUploadBytes({
+      size: proofFile.size,
+      declaredMime: proofFile.type,
+      buffer,
+      maxBytes: MAX_PAYMENT_PROOF_BYTES,
+      maxLabel: '4 MB',
+    });
+
+    if (!validation.ok) {
+      return { success: false, message: validation.message };
+    }
+
+    // Never trust client file name: always generate a random UUID and use the detected format.
+    const filePath = `${student.academy_id}/${student.id}/${crypto.randomUUID()}.${validation.format.ext}`;
+
+    // Upload using the student's own session client so storage.objects RLS applies.
+    const { data: uploadData, error: uploadErr } = await supabase.storage
+      .from(PAYMENT_PROOF_BUCKET)
+      .upload(filePath, buffer, {
+        contentType: validation.format.mime,
+        upsert: false,
+      });
+
+    if (uploadErr || !uploadData) {
+      return {
+        success: false,
+        message: 'Failed to upload receipt screenshot. Please try again with a PNG, JPG, or WebP image under 4 MB.',
+      };
+    }
+
+    uploadedStoragePath = filePath;
+    proofRef = filePath;
+  } else {
+    const proofCheck = validateProofImageUrl(rawProofImageUrl);
+    if (!proofCheck.ok) {
+      return { success: false, message: proofCheck.message };
+    }
+    proofRef = proofCheck.url;
+  }
+
   const { data: rpcData, error: rpcErr } = await supabase.rpc('submit_payment_proof', {
     p_invoice_id: invoiceId,
     p_amount: Number(amount.toFixed(2)),
     p_method: method,
     p_transaction_ref: transactionRef,
-    p_proof_image_url: proofCheck.url,
+    p_proof_image_url: proofRef,
     p_notes: notes,
     p_idempotency_key: idempotencyKey,
   });
 
   if (rpcErr) {
+    if (uploadedStoragePath) {
+      await cleanupUploadedProofFile(uploadedStoragePath);
+    }
     return { success: false, message: formatFeeRpcError(rpcErr.message) };
   }
 
-  revalidatePath('/student/fees');
-  revalidatePath('/owner/fees');
-
   if (rpcData?.already_recorded) {
+    if (uploadedStoragePath) {
+      await cleanupUploadedProofFile(uploadedStoragePath);
+    }
+    revalidatePath('/student/fees');
+    revalidatePath('/owner/fees');
     return {
       success: true,
       message: 'This payment proof was already submitted. No duplicate entry was created.',
       data: rpcData,
     };
   }
+
+  revalidatePath('/student/fees');
+  revalidatePath('/owner/fees');
 
   return {
     success: true,
@@ -351,7 +462,7 @@ export async function getStudentFeeLedger(studentId: string) {
 
   const { data: student, error: sErr } = await supabase
     .from('students')
-    .select('id, name, class_name, linked_user_id')
+    .select('id, academy_id, name, class_name, linked_user_id')
     .eq('id', studentId)
     .single();
 
@@ -366,23 +477,36 @@ export async function getStudentFeeLedger(studentId: string) {
   }
 
   // Fetch student invoices
-  const { data: invoices, error: invErr } = await supabase
+  const { data: invoices } = await supabase
     .from('fee_invoices')
     .select('*')
     .eq('student_id', student.id)
     .order('billing_month', { ascending: false });
 
-  // Fetch student payment submissions
-  const { data: payments, error: payErr } = await supabase
+  // Fetch student payment submissions (pending, verified, failed/rejected)
+  const { data: paymentsRaw } = await supabase
     .from('payments')
     .select('*')
     .eq('student_id', student.id)
     .order('created_at', { ascending: false });
 
+  const adminDb = createAdminClient();
+  const payments = await Promise.all(
+    (paymentsRaw || []).map(async (pay: any) => ({
+      ...pay,
+      proof_signed_url: await resolveProofDisplayUrl(
+        adminDb,
+        pay.proof_image_url,
+        student.academy_id,
+        student.id
+      ),
+    }))
+  );
+
   const totalBilled = (invoices || []).reduce((acc, i) => acc + Number(i.amount_due), 0);
   const totalPaid = (invoices || []).reduce((acc, i) => acc + Number(i.amount_paid), 0);
   const outstandingBalance = Math.max(0, totalBilled - totalPaid);
-  const pendingCount = (payments || []).filter((p) => p.verification_status === 'pending').length;
+  const pendingCount = payments.filter((p) => p.verification_status === 'pending').length;
 
   return {
     success: true,
@@ -393,7 +517,7 @@ export async function getStudentFeeLedger(studentId: string) {
       pendingCount,
     },
     invoices: invoices || [],
-    payments: payments || [],
+    payments,
   };
 }
 
@@ -617,9 +741,14 @@ export async function getAcademyFeeManagementData(academyId: string) {
   }
 
   const supabase = createClient();
+  const adminDb = createAdminClient();
 
-  // Fetch pending & verified payments scoped to this academy
-  const [{ data: pendingPaymentsRaw }, { data: verifiedPaymentsRaw }] = await Promise.all([
+  // Fetch pending, verified, and rejected/failed payments scoped to this academy
+  const [
+    { data: pendingPaymentsRaw },
+    { data: verifiedPaymentsRaw },
+    { data: rejectedPaymentsRaw },
+  ] = await Promise.all([
     supabase
       .from('payments')
       .select(`
@@ -661,6 +790,7 @@ export async function getAcademyFeeManagementData(academyId: string) {
         verification_status,
         payment_type,
         idempotency_key,
+        proof_image_url,
         receipt_number,
         notes,
         verified_at,
@@ -676,6 +806,36 @@ export async function getAcademyFeeManagementData(academyId: string) {
         )
       `)
       .eq('verification_status', 'verified')
+      .eq('fee_invoices.students.academy_id', academyId)
+      .order('created_at', { ascending: false })
+      .limit(100),
+    supabase
+      .from('payments')
+      .select(`
+        id,
+        invoice_id,
+        student_id,
+        student_name,
+        amount,
+        method,
+        transaction_ref,
+        verification_status,
+        proof_image_url,
+        receipt_number,
+        notes,
+        verified_at,
+        created_at,
+        fee_invoices!inner (
+          billing_month,
+          amount_due,
+          students!inner (
+            name,
+            class_name,
+            academy_id
+          )
+        )
+      `)
+      .eq('verification_status', 'failed')
       .eq('fee_invoices.students.academy_id', academyId)
       .order('created_at', { ascending: false })
       .limit(100),
@@ -711,24 +871,61 @@ export async function getAcademyFeeManagementData(academyId: string) {
     .eq('status', 'active')
     .order('class_name', { ascending: true });
 
-  const pendingPayments = (pendingPaymentsRaw || []).map((pay: any) => {
-    const inv = Array.isArray(pay.fee_invoices) ? pay.fee_invoices[0] : pay.fee_invoices;
-    const stu = inv ? (Array.isArray(inv.students) ? inv.students[0] : inv.students) : null;
-    return {
-      ...pay,
-      fee_invoices: inv
-        ? {
-            ...inv,
-            students: stu
-              ? {
-                  full_name: stu.name,
-                  roll_no: stu.class_name || '—',
-                }
-              : null,
-          }
-        : null,
-    };
-  });
+  const pendingPayments = await Promise.all(
+    (pendingPaymentsRaw || []).map(async (pay: any) => {
+      const inv = Array.isArray(pay.fee_invoices) ? pay.fee_invoices[0] : pay.fee_invoices;
+      const stu = inv ? (Array.isArray(inv.students) ? inv.students[0] : inv.students) : null;
+      const proofSignedUrl = await resolveProofDisplayUrl(
+        adminDb,
+        pay.proof_image_url,
+        academyId,
+        pay.student_id
+      );
+      return {
+        ...pay,
+        proof_signed_url: proofSignedUrl,
+        fee_invoices: inv
+          ? {
+              ...inv,
+              students: stu
+                ? {
+                    full_name: stu.name,
+                    roll_no: stu.class_name || '—',
+                  }
+                : null,
+            }
+          : null,
+      };
+    })
+  );
+
+  const rejectedPayments = await Promise.all(
+    (rejectedPaymentsRaw || []).map(async (pay: any) => {
+      const inv = Array.isArray(pay.fee_invoices) ? pay.fee_invoices[0] : pay.fee_invoices;
+      const stu = inv ? (Array.isArray(inv.students) ? inv.students[0] : inv.students) : null;
+      const proofSignedUrl = await resolveProofDisplayUrl(
+        adminDb,
+        pay.proof_image_url,
+        academyId,
+        pay.student_id
+      );
+      return {
+        ...pay,
+        proof_signed_url: proofSignedUrl,
+        fee_invoices: inv
+          ? {
+              ...inv,
+              students: stu
+                ? {
+                    full_name: stu.name,
+                    roll_no: stu.class_name || '—',
+                  }
+                : null,
+            }
+          : null,
+      };
+    })
+  );
 
   const invoices = (invoicesRaw || []).map((inv: any) => {
     const stu = Array.isArray(inv.students) ? inv.students[0] : inv.students;
@@ -756,27 +953,36 @@ export async function getAcademyFeeManagementData(academyId: string) {
       .map((p: any) => p.idempotency_key.slice(4))
   );
 
-  const verifiedPayments = (verifiedPaymentsRaw || [])
-    .filter((p: any) => p.payment_type === 'payment')
-    .map((pay: any) => {
-      const inv = Array.isArray(pay.fee_invoices) ? pay.fee_invoices[0] : pay.fee_invoices;
-      const stu = inv ? (Array.isArray(inv.students) ? inv.students[0] : inv.students) : null;
-      return {
-        ...pay,
-        isReversed: reversedPaymentIds.has(pay.id),
-        fee_invoices: inv
-          ? {
-              ...inv,
-              students: stu
-                ? {
-                    full_name: stu.name,
-                    roll_no: stu.class_name || '—',
-                  }
-                : null,
-            }
-          : null,
-      };
-    });
+  const verifiedPayments = await Promise.all(
+    (verifiedPaymentsRaw || [])
+      .filter((p: any) => p.payment_type === 'payment')
+      .map(async (pay: any) => {
+        const inv = Array.isArray(pay.fee_invoices) ? pay.fee_invoices[0] : pay.fee_invoices;
+        const stu = inv ? (Array.isArray(inv.students) ? inv.students[0] : inv.students) : null;
+        const proofSignedUrl = await resolveProofDisplayUrl(
+          adminDb,
+          pay.proof_image_url,
+          academyId,
+          pay.student_id
+        );
+        return {
+          ...pay,
+          proof_signed_url: proofSignedUrl,
+          isReversed: reversedPaymentIds.has(pay.id),
+          fee_invoices: inv
+            ? {
+                ...inv,
+                students: stu
+                  ? {
+                      full_name: stu.name,
+                      roll_no: stu.class_name || '—',
+                    }
+                  : null,
+              }
+            : null,
+        };
+      })
+  );
 
   return {
     success: true,
@@ -790,6 +996,7 @@ export async function getAcademyFeeManagementData(academyId: string) {
     invoices,
     pendingPayments,
     verifiedPayments,
+    rejectedPayments,
     batches: batches || [],
   };
 }

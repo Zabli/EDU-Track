@@ -7,9 +7,14 @@ import {
   computeRemainingBalance,
   formatFeeRpcError,
   isInvoiceOverdue,
+  isPaymentProofStoragePath,
   isSafeHttpsProofUrl,
   validateProofImageUrl,
 } from '../../src/lib/fees/feeSafety.ts';
+import {
+  MAX_PAYMENT_PROOF_BYTES,
+  validateImageUploadBytes,
+} from '../../src/lib/utils/imageValidation.ts';
 
 /**
  * Pure functions modeling Fees, Invoicing & Payment Proof Invariants
@@ -445,5 +450,84 @@ test('Fees, Invoicing & Payment Proof Verification Workflows', async (t) => {
     assert.equal(computeRemainingBalance(5000, 5000), 0);
     assert.equal(computeRemainingBalance(5000, 6000), 0);
     assert.equal(computeRemainingBalance(5000, null), 5000);
+  });
+
+  await t.test('validateImageUploadBytes accepts real PNG/JPG/WebP <= 4 MB and rejects PDF, SVG, fake .exe, and > 4 MB', () => {
+    const realPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+    const realJpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+    const realWebp = Buffer.from('RIFF\x00\x00\x00\x00WEBPVP8 ', 'latin1');
+
+    assert.equal(
+      validateImageUploadBytes({ size: realPng.length, declaredMime: 'image/png', buffer: realPng, maxBytes: MAX_PAYMENT_PROOF_BYTES }).ok,
+      true
+    );
+    assert.equal(
+      validateImageUploadBytes({ size: realJpg.length, declaredMime: 'image/jpeg', buffer: realJpg, maxBytes: MAX_PAYMENT_PROOF_BYTES }).ok,
+      true
+    );
+    assert.equal(
+      validateImageUploadBytes({ size: realWebp.length, declaredMime: 'image/webp', buffer: realWebp, maxBytes: MAX_PAYMENT_PROOF_BYTES }).ok,
+      true
+    );
+
+    // PDF rejected
+    const fakePdf = Buffer.from('%PDF-1.7 fake content');
+    assert.equal(
+      validateImageUploadBytes({ size: fakePdf.length, declaredMime: 'application/pdf', buffer: fakePdf, maxBytes: MAX_PAYMENT_PROOF_BYTES }).ok,
+      false
+    );
+
+    // Renamed .exe pretending to be PNG rejected by magic bytes
+    const fakeExe = Buffer.from('MZ\x90\x00\x03\x00\x00\x00fake-executable', 'latin1');
+    assert.equal(
+      validateImageUploadBytes({ size: fakeExe.length, declaredMime: 'image/png', buffer: fakeExe, maxBytes: MAX_PAYMENT_PROOF_BYTES }).ok,
+      false
+    );
+
+    // SVG rejected
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    assert.equal(
+      validateImageUploadBytes({ size: svg.length, declaredMime: 'image/png', buffer: svg, maxBytes: MAX_PAYMENT_PROOF_BYTES }).ok,
+      false
+    );
+
+    // Over 4 MB rejected
+    assert.equal(
+      validateImageUploadBytes({
+        size: MAX_PAYMENT_PROOF_BYTES + 1,
+        declaredMime: 'image/png',
+        buffer: realPng,
+        maxBytes: MAX_PAYMENT_PROOF_BYTES,
+      }).ok,
+      false
+    );
+  });
+
+  await t.test('isPaymentProofStoragePath enforces exact academy/student/uuid.ext format and ownership', () => {
+    const acad = '11111111-1111-1111-1111-111111111111';
+    const otherAcad = '22222222-2222-2222-2222-222222222222';
+    const stu = '33333333-3333-3333-3333-333333333333';
+    const fileUuid = '44444444-4444-4444-4444-444444444444';
+    const validPath = `${acad}/${stu}/${fileUuid}.jpg`;
+
+    assert.equal(isPaymentProofStoragePath(validPath, acad, stu), true);
+    assert.equal(isPaymentProofStoragePath(validPath, otherAcad, stu), false);
+    assert.equal(isPaymentProofStoragePath(`${acad}/${stu}/../${fileUuid}.jpg`, acad, stu), false);
+    assert.equal(isPaymentProofStoragePath(`${acad}/${stu}/${fileUuid}.pdf`, acad, stu), false);
+    assert.equal(isPaymentProofStoragePath(`${acad}/${fileUuid}.png`, acad, stu), false);
+
+    assert.match(formatFeeRpcError('Uploaded proof file not found.'), /could not be found/i);
+  });
+
+  await t.test('submitPaymentProof uses session upload, no base64 fallback, orphan cleanup, and 300s signed URLs', () => {
+    const feeActions = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'lib', 'fees', 'actions.ts'),
+      'utf8'
+    );
+    assert.ok(feeActions.includes('supabase.storage'), 'upload must use student session client');
+    assert.equal(feeActions.includes('base64'), false, 'must never fall back to base64');
+    assert.equal(feeActions.includes('getPublicUrl'), false, 'must never use public URLs for proofs');
+    assert.ok(feeActions.includes('cleanupUploadedProofFile'), 'must clean up orphan uploads');
+    assert.ok(feeActions.includes('createSignedUrl'), 'must create signed URLs server-side');
   });
 });

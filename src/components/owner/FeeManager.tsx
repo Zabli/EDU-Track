@@ -44,6 +44,7 @@ interface PendingPayment {
   transaction_ref: string | null;
   verification_status: string;
   proof_image_url: string | null;
+  proof_signed_url?: string | null;
   receipt_number: string | null;
   notes: string | null;
   created_at: string;
@@ -96,6 +97,8 @@ interface VerifiedPaymentRow {
   student_name: string;
   amount: number;
   method: string;
+  proof_image_url?: string | null;
+  proof_signed_url?: string | null;
   receipt_number: string | null;
   notes: string | null;
   verified_at: string | null;
@@ -117,6 +120,7 @@ export function FeeManager({
   invoices: initialInvoices,
   pendingPayments: initialPending,
   verifiedPayments: initialVerified = [],
+  rejectedPayments: initialRejected = [],
   batches = [],
   karachiToday = new Date().toISOString().slice(0, 10),
   canRecordManualPayment = false,
@@ -126,14 +130,16 @@ export function FeeManager({
   invoices: InvoiceRow[];
   pendingPayments: PendingPayment[];
   verifiedPayments?: VerifiedPaymentRow[];
+  rejectedPayments?: PendingPayment[];
   batches?: BatchFeeOption[];
   karachiToday?: string;
   canRecordManualPayment?: boolean;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'pending' | 'invoices' | 'verified'>('pending');
+  const [activeTab, setActiveTab] = useState<'pending' | 'invoices' | 'verified' | 'rejected'>('pending');
   const [pendingList, setPendingList] = useState<PendingPayment[]>(initialPending);
   const [verifiedList, setVerifiedList] = useState<VerifiedPaymentRow[]>(initialVerified);
+  const [rejectedList, setRejectedList] = useState<PendingPayment[]>(initialRejected);
   const [invoices, setInvoices] = useState<InvoiceRow[]>(initialInvoices);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -188,7 +194,20 @@ export function FeeManager({
 
       if (res.success) {
         setMessage({ type: 'success', text: res.message });
+        const reviewed = pendingList.find((p) => p.id === verifyModal.paymentId);
         setPendingList((prev) => prev.filter((p) => p.id !== verifyModal.paymentId));
+        if (verifyModal.decision === 'rejected' && reviewed) {
+          setRejectedList((prev) => [
+            {
+              ...reviewed,
+              verification_status: 'failed',
+              notes: principalNotes.trim()
+                ? `[Rejected: ${principalNotes.trim()}]`
+                : 'Payment rejected by principal',
+            },
+            ...prev,
+          ]);
+        }
         setVerifyModal(null);
         setPrincipalNotes('');
         router.refresh();
@@ -466,6 +485,17 @@ export function FeeManager({
               Verified Payments ({verifiedList.length})
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setActiveTab('rejected')}
+            className={`px-4 py-2 rounded-lg border text-sm font-semibold transition ${
+              activeTab === 'rejected'
+                ? 'border-emerald-700 bg-emerald-600 text-white'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            Rejected Proofs ({rejectedList.length})
+          </button>
         </div>
 
         <button
@@ -539,18 +569,22 @@ export function FeeManager({
                       </p>
                     )}
 
-                    {isSafeHttpsProofUrl(pay.proof_image_url) && (
-                      <div className="pt-1">
-                        <a
-                          href={pay.proof_image_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-semibold underline"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" /> View Uploaded Screenshot / Proof Slip
-                        </a>
-                      </div>
-                    )}
+                    {(() => {
+                      const proofUrl = pay.proof_signed_url || (isSafeHttpsProofUrl(pay.proof_image_url) ? pay.proof_image_url : null);
+                      if (!proofUrl || !proofUrl.startsWith('https://')) return null;
+                      return (
+                        <div className="pt-1">
+                          <a
+                            href={proofUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-semibold underline"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" /> View Uploaded Screenshot / Proof Slip
+                          </a>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div className="flex items-center gap-2 lg:flex-col lg:items-end shrink-0 pt-2 lg:pt-0">
@@ -879,12 +913,15 @@ export function FeeManager({
                     <th className="px-6 py-3">Month</th>
                     <th className="px-6 py-3">Method</th>
                     <th className="px-6 py-3">Amount</th>
+                    <th className="px-6 py-3">Proof</th>
                     <th className="px-6 py-3">Date</th>
                     <th className="px-6 py-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
-                  {verifiedList.map((pay) => (
+                  {verifiedList.map((pay) => {
+                    const proofUrl = pay.proof_signed_url || (isSafeHttpsProofUrl(pay.proof_image_url) ? pay.proof_image_url : null);
+                    return (
                     <tr key={pay.id} className="hover:bg-slate-50/50">
                       <td className="px-6 py-3.5 font-mono font-semibold text-slate-800">
                         {pay.receipt_number || '—'}
@@ -900,6 +937,20 @@ export function FeeManager({
                       </td>
                       <td className="px-6 py-3.5 font-mono font-bold text-emerald-700">
                         {toPkrString(pay.amount)}
+                      </td>
+                      <td className="px-6 py-3.5">
+                        {proofUrl && proofUrl.startsWith('https://') ? (
+                          <a
+                            href={proofUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-semibold underline"
+                          >
+                            <ExternalLink className="w-3 h-3" /> Slip
+                          </a>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
                       </td>
                       <td className="px-6 py-3.5 text-slate-500">
                         {new Date(pay.verified_at || pay.created_at).toLocaleDateString()}
@@ -925,10 +976,63 @@ export function FeeManager({
                         )}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
+          )}
+        </div>
+      )}
+
+      {/* Rejected Proofs Tab (keeps proof images viewable to owner) */}
+      {activeTab === 'rejected' && (
+        <div className="space-y-4">
+          {rejectedList.length === 0 ? (
+            <div className="bg-white rounded-lg border border-slate-200 p-10 text-center text-slate-500 text-sm">
+              <p className="font-semibold text-slate-800">No rejected payment proofs</p>
+              <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
+                Proofs that were rejected during verification will remain listed here with their screenshot.
+              </p>
+            </div>
+          ) : (
+            rejectedList.map((pay) => {
+              const proofUrl = pay.proof_signed_url || (isSafeHttpsProofUrl(pay.proof_image_url) ? pay.proof_image_url : null);
+              return (
+                <div
+                  key={pay.id}
+                  className="bg-white rounded-lg border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-slate-900 text-sm">
+                        {pay.student_name || pay.fee_invoices?.students?.full_name || 'Student'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-rose-200 bg-rose-50 text-rose-800 font-semibold">
+                        <XCircle className="w-3 h-3 text-rose-600" /> Rejected
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-slate-600">
+                      <span>Amount: <strong className="text-slate-900 font-mono">{toPkrString(pay.amount)}</strong></span>
+                      <span>Channel: <strong className="uppercase">{pay.method.replace('_', ' ')}</strong></span>
+                      <span>Month: <strong>{pay.fee_invoices?.billing_month || '—'}</strong></span>
+                      <span>Ref: <strong className="font-mono">{pay.transaction_ref || '—'}</strong></span>
+                    </div>
+                    {pay.notes && <p className="text-slate-500 italic">{pay.notes}</p>}
+                  </div>
+                  {proofUrl && proofUrl.startsWith('https://') && (
+                    <a
+                      href={proofUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 shrink-0"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> View Proof Slip
+                    </a>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
       )}

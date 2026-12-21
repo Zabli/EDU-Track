@@ -5,45 +5,14 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getAuthenticatedUser } from '@/lib/auth/session';
 import { generateAcademyCode, generateSimpleAcademyCode, isValidAcademyCode } from '@/lib/utils/academyCode';
 import { generateSecureTempPassword } from '@/lib/utils/password';
+import {
+  ALLOWED_IMAGE_MIME_TYPES as ALLOWED_LOGO_MIME_TYPES,
+  PAYMENT_PROOF_BUCKET,
+  detectRealImageFormat,
+  isMatchingDeclaredMime,
+} from '@/lib/utils/imageValidation';
 import { revalidatePath } from 'next/cache';
 import crypto from 'crypto';
-
-const ALLOWED_LOGO_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
-
-function detectRealImageFormat(buffer: Buffer): { ext: 'png' | 'jpg' | 'webp'; mime: string } | null {
-  if (
-    buffer.length >= 8 &&
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47 &&
-    buffer[4] === 0x0d &&
-    buffer[5] === 0x0a &&
-    buffer[6] === 0x1a &&
-    buffer[7] === 0x0a
-  ) {
-    return { ext: 'png', mime: 'image/png' };
-  }
-  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { ext: 'jpg', mime: 'image/jpeg' };
-  }
-  if (
-    buffer.length >= 12 &&
-    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
-    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
-  ) {
-    return { ext: 'webp', mime: 'image/webp' };
-  }
-  return null;
-}
-
-function isMatchingDeclaredMime(declaredMime: string, detectedExt: 'png' | 'jpg' | 'webp'): boolean {
-  const normalized = declaredMime.toLowerCase();
-  if (detectedExt === 'png') return normalized === 'image/png';
-  if (detectedExt === 'jpg') return normalized === 'image/jpeg' || normalized === 'image/jpg';
-  if (detectedExt === 'webp') return normalized === 'image/webp';
-  return false;
-}
 
 export interface AcademyActionResult {
   success: boolean;
@@ -603,6 +572,73 @@ export async function adminDeleteAcademy(academyId: string): Promise<AcademyActi
   }
   const batchIds = (batchRows || []).map((b: any) => b.id);
 
+  // Best-effort paginated cleanup of payment-proofs storage files for this academy.
+  // Continues with database deletion even if storage listing or removal fails.
+  const storageWarnings: string[] = [];
+  try {
+    const PAGE_SIZE = 100;
+    const filesToDelete: string[] = [];
+    const folderSet = new Set<string>(studentIds.map((sid: string) => `${academyId}/${sid}`));
+
+    let topOffset = 0;
+    while (true) {
+      const { data: topEntries, error: topErr } = await db.storage
+        .from(PAYMENT_PROOF_BUCKET)
+        .list(academyId, { limit: PAGE_SIZE, offset: topOffset, sortBy: { column: 'name', order: 'asc' } });
+      if (topErr) {
+        storageWarnings.push(`Could not list academy proof folders: ${topErr.message}`);
+        break;
+      }
+      if (!topEntries || topEntries.length === 0) break;
+
+      for (const entry of topEntries) {
+        if (!entry.name) continue;
+        // Subfolders have id === null in Supabase Storage list()
+        if (entry.id === null) {
+          folderSet.add(`${academyId}/${entry.name}`);
+        } else {
+          filesToDelete.push(`${academyId}/${entry.name}`);
+        }
+      }
+
+      if (topEntries.length < PAGE_SIZE) break;
+      topOffset += PAGE_SIZE;
+    }
+
+    for (const folder of Array.from(folderSet)) {
+      let fileOffset = 0;
+      while (true) {
+        const { data: entries, error: listErr } = await db.storage
+          .from(PAYMENT_PROOF_BUCKET)
+          .list(folder, { limit: PAGE_SIZE, offset: fileOffset, sortBy: { column: 'name', order: 'asc' } });
+        if (listErr) {
+          storageWarnings.push(`Could not list proof files in ${folder}: ${listErr.message}`);
+          break;
+        }
+        if (!entries || entries.length === 0) break;
+
+        for (const entry of entries) {
+          if (entry.name && entry.id !== null) {
+            filesToDelete.push(`${folder}/${entry.name}`);
+          }
+        }
+
+        if (entries.length < PAGE_SIZE) break;
+        fileOffset += PAGE_SIZE;
+      }
+    }
+
+    for (let i = 0; i < filesToDelete.length; i += PAGE_SIZE) {
+      const batch = filesToDelete.slice(i, i + PAGE_SIZE);
+      const { error: remErr } = await db.storage.from(PAYMENT_PROOF_BUCKET).remove(batch);
+      if (remErr) {
+        storageWarnings.push(`Failed to remove ${batch.length} proof file(s): ${remErr.message}`);
+      }
+    }
+  } catch (storageErr: any) {
+    storageWarnings.push(storageErr?.message || 'Unexpected storage cleanup error.');
+  }
+
   // Batch-scoped cascading deletes
   if (batchIds.length > 0) {
     const { data: testRows, error: testFetchErr } = await db
@@ -726,7 +762,10 @@ export async function adminDeleteAcademy(academyId: string): Promise<AcademyActi
 
   return {
     success: true,
-    message: 'Academy, its associated records, and linked user accounts have been completely removed.',
+    message:
+      storageWarnings.length > 0
+        ? `Academy, its associated records, and linked user accounts have been removed. Storage cleanup warning: ${storageWarnings.join(' | ')}`
+        : 'Academy, its associated records, and linked user accounts have been completely removed.',
   };
 }
 

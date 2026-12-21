@@ -1,5 +1,32 @@
 export const MAX_PROOF_URL_LENGTH = 500;
 
+const PROOF_STORAGE_PATH_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/i;
+
+/**
+ * Checks if a stored proof_image_url value matches <academy_id>/<student_id>/<uuid>.(png|jpg|webp).
+ */
+export function isPaymentProofStoragePath(
+  value: string | null | undefined,
+  expectedAcademyId?: string,
+  expectedStudentId?: string
+): value is string {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (!PROOF_STORAGE_PATH_REGEX.test(trimmed)) return false;
+
+  if (expectedAcademyId || expectedStudentId) {
+    const [acadPart, studentPart] = trimmed.split('/');
+    if (expectedAcademyId && acadPart.toLowerCase() !== expectedAcademyId.toLowerCase()) {
+      return false;
+    }
+    if (expectedStudentId && studentPart.toLowerCase() !== expectedStudentId.toLowerCase()) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * Validates an optional payment proof URL on the server:
  * - Empty / null is allowed.
@@ -60,6 +87,15 @@ export function formatFeeRpcError(rawMessage: string | null | undefined): string
   const msg = (rawMessage || '').trim();
   const lower = msg.toLowerCase();
 
+  if (lower.includes('uploaded proof file not found')) {
+    return 'The uploaded receipt screenshot could not be found. Please select the image and try again.';
+  }
+  if (lower.includes('invalid payment proof path or url')) {
+    return 'The payment proof image path is invalid. Please upload a PNG, JPG, or WebP screenshot and try again.';
+  }
+  if (lower.includes('invalid payment proof url')) {
+    return 'Receipt screenshot URL must start with https:// and be at most 500 characters.';
+  }
   if (lower.includes('already fully paid')) {
     return 'This invoice has already been fully paid.';
   }
