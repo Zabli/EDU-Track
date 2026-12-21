@@ -10,6 +10,10 @@ import {
   normalizeGuardianPhone,
   normalizeStudentName,
 } from '@/lib/auth/studentClaim';
+import {
+  GENERIC_SUSPENDED_MESSAGE,
+  getSuspendedLoginMessage,
+} from '@/lib/auth/routeGuards';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -61,10 +65,25 @@ export async function loginAction(formData: FormData): Promise<ActionResult> {
   }
 
   if (profile.account_status === 'suspended') {
+    let claimStatus: string | null = null;
+    if (profile.role === 'student' && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        const adminClient = createAdminClient();
+        const { data: linkedStudent } = await adminClient
+          .from('students')
+          .select('claim_status')
+          .eq('linked_user_id', authData.user.id)
+          .maybeSingle();
+        claimStatus = linkedStudent?.claim_status || null;
+      } catch {
+        claimStatus = null;
+      }
+    }
+
     await supabase.auth.signOut();
     return {
       success: false,
-      message: 'Your account has been suspended. Please contact platform or academy support.',
+      message: getSuspendedLoginMessage(profile.role, claimStatus) || GENERIC_SUSPENDED_MESSAGE,
     };
   }
 

@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { evaluateMiddlewareAccess, isPublicExemptRoute } from '@/lib/auth/routeGuards';
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
@@ -7,6 +8,20 @@ export async function middleware(request: NextRequest) {
       headers: request.headers,
     },
   });
+
+  const { pathname } = request.nextUrl;
+
+  // Explicitly public pages living under protected prefixes (e.g. /student/signup, /teacher/invite)
+  if (isPublicExemptRoute(pathname)) {
+    return response;
+  }
+
+  const protectedPrefixes = ['/admin', '/owner', '/teacher', '/student'];
+  const isProtectedRoute = protectedPrefixes.some((prefix) => pathname.startsWith(prefix));
+
+  if (!isProtectedRoute) {
+    return response;
+  }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -53,24 +68,21 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const { pathname } = request.nextUrl;
-
-  // Protected route prefixes
-  const protectedPrefixes = ['/admin', '/owner', '/teacher', '/student'];
-  const isProtectedRoute = protectedPrefixes.some((prefix) => pathname.startsWith(prefix));
-
-  if (!isProtectedRoute) {
-    return response;
-  }
-
   // Check auth session
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) {
+    const decision = evaluateMiddlewareAccess({
+      pathname,
+      isAuthenticated: false,
+      profile: null,
+    });
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('redirect', pathname);
+    if (decision.action === 'redirect_login' && decision.redirectParam) {
+      loginUrl.searchParams.set('redirect', decision.redirectParam);
+    }
     return NextResponse.redirect(loginUrl);
   }
 
@@ -81,29 +93,20 @@ export async function middleware(request: NextRequest) {
     .eq('id', user.id)
     .single();
 
-  if (!profile || profile.account_status === 'suspended') {
+  const decision = evaluateMiddlewareAccess({
+    pathname,
+    isAuthenticated: true,
+    profile: profile || null,
+  });
+
+  if (decision.action === 'redirect_suspended') {
     const suspendedUrl = new URL('/login', request.url);
     suspendedUrl.searchParams.set('error', 'account_suspended');
     return NextResponse.redirect(suspendedUrl);
   }
 
-  // Enforce role-based access boundaries
-  if (pathname.startsWith('/admin')) {
-    if (profile.platform_role !== 'platform_admin') {
-      return NextResponse.redirect(new URL('/unauthorized', request.url));
-    }
-  } else if (pathname.startsWith('/owner')) {
-    if (profile.role !== 'owner' && profile.platform_role !== 'platform_admin') {
-      return NextResponse.redirect(new URL('/unauthorized', request.url));
-    }
-  } else if (pathname.startsWith('/teacher')) {
-    if (profile.role !== 'teacher' && profile.platform_role !== 'platform_admin') {
-      return NextResponse.redirect(new URL('/unauthorized', request.url));
-    }
-  } else if (pathname.startsWith('/student')) {
-    if (profile.role !== 'student' && profile.platform_role !== 'platform_admin') {
-      return NextResponse.redirect(new URL('/unauthorized', request.url));
-    }
+  if (decision.action === 'redirect_unauthorized') {
+    return NextResponse.redirect(new URL('/unauthorized', request.url));
   }
 
   return response;
